@@ -35,6 +35,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { EvolucaoFormFields } from "@/components/evolucao/EvolucaoFormFields"
 
 function generateEntryId(): string {
@@ -315,9 +316,12 @@ export function AdminEditPage() {
         <p className="text-sm text-muted-foreground">
           Registro não encontrado.
         </p>
-        <Button size="sm" render={<Link to="/admin" />}>
-          Voltar para a lista
-        </Button>
+        <Tooltip>
+          <TooltipTrigger render={<Button size="sm" render={<Link to="/admin" />} />}>
+            Voltar para a lista
+          </TooltipTrigger>
+          <TooltipContent>Voltar para os registros</TooltipContent>
+        </Tooltip>
       </div>
     )
   }
@@ -335,9 +339,14 @@ export function AdminEditPage() {
       <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="text-xl">Editar evolução</CardTitle>
-          <Button variant="ghost" size="sm" render={<Link to="/admin" />}>
-            Voltar
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={<Button variant="ghost" size="sm" render={<Link to="/admin" />} />}
+            >
+              Voltar
+            </TooltipTrigger>
+            <TooltipContent>Voltar para os registros</TooltipContent>
+          </Tooltip>
         </CardHeader>
         <CardContent>
           <EvolucaoFormFields
@@ -353,9 +362,12 @@ export function AdminEditPage() {
 
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <AlertDialog>
-              <AlertDialogTrigger render={<Button variant="destructive" />}>
-                Excluir
-              </AlertDialogTrigger>
+              <Tooltip>
+                <TooltipTrigger render={<AlertDialogTrigger render={<Button variant="destructive" />} />}>
+                  Excluir
+                </TooltipTrigger>
+                <TooltipContent>Excluir esta evolução</TooltipContent>
+              </Tooltip>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
@@ -364,30 +376,51 @@ export function AdminEditPage() {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={handleDelete}>
-                    Excluir
-                  </AlertDialogAction>
+                  <Tooltip>
+                    <TooltipTrigger render={<AlertDialogCancel />}>
+                      Cancelar
+                    </TooltipTrigger>
+                    <TooltipContent>Fechar sem excluir</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <AlertDialogAction variant="destructive" onClick={handleDelete} />
+                      }
+                    >
+                      Excluir
+                    </TooltipTrigger>
+                    <TooltipContent>Confirmar exclusão do registro</TooltipContent>
+                  </Tooltip>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-            <Button
-              variant="outline"
-              onClick={handlePrint}
-              disabled={isPrinting}
-            >
-              {isPrinting ? <Spinner /> : "Imprimir"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleDownload}
-              disabled={isDownloading}
-            >
-              {isDownloading ? <Spinner /> : "Baixar PDF"}
-            </Button>
-            <Button onClick={handleSave} disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Salvar"}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button variant="outline" onClick={handlePrint} disabled={isPrinting} />
+                }
+              >
+                {isPrinting ? <Spinner /> : "Imprimir"}
+              </TooltipTrigger>
+              <TooltipContent>Imprimir a evolução</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button variant="outline" onClick={handleDownload} disabled={isDownloading} />
+                }
+              >
+                {isDownloading ? <Spinner /> : "Baixar PDF"}
+              </TooltipTrigger>
+              <TooltipContent>Baixar o PDF da evolução</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger render={<Button onClick={handleSave} disabled={isSaving} />}>
+                {isSaving ? "Salvando..." : "Salvar"}
+              </TooltipTrigger>
+              <TooltipContent>Salvar alterações</TooltipContent>
+            </Tooltip>
           </div>
         </CardContent>
       </Card>

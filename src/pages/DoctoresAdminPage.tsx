@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Pencil, Trash2 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
@@ -49,6 +50,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
   const [open, setOpen] = React.useState(false)
@@ -96,7 +98,12 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
         if (!next) reset()
       }}
     >
-      <DialogTrigger render={<Button size="sm">Adicionar médico</Button>} />
+      <Tooltip>
+        <TooltipTrigger render={<DialogTrigger render={<Button size="sm" />} />}>
+          Adicionar médico
+        </TooltipTrigger>
+        <TooltipContent>Cadastrar um novo médico</TooltipContent>
+      </Tooltip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Adicionar médico</DialogTitle>
@@ -124,12 +131,22 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
             </Field>
           </FieldGroup>
           <DialogFooter className="mt-6">
-            <DialogClose render={<Button type="button" variant="outline" />}>
-              Cancelar
-            </DialogClose>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Adicionar"}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DialogClose render={<Button type="button" variant="outline" />} />
+                }
+              >
+                Cancelar
+              </TooltipTrigger>
+              <TooltipContent>Fechar sem adicionar</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger render={<Button type="submit" disabled={isSaving} />}>
+                {isSaving ? "Salvando..." : "Adicionar"}
+              </TooltipTrigger>
+              <TooltipContent>Salvar novo médico</TooltipContent>
+            </Tooltip>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -187,9 +204,18 @@ function EditDoctorDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="ghost" size="sm" />}>
-        Editar
-      </DialogTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DialogTrigger
+              render={<Button variant="ghost" size="icon-sm" aria-label="Editar" />}
+            />
+          }
+        >
+          <Pencil />
+        </TooltipTrigger>
+        <TooltipContent>Editar médico</TooltipContent>
+      </Tooltip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Editar médico</DialogTitle>
@@ -216,12 +242,22 @@ function EditDoctorDialog({
             </Field>
           </FieldGroup>
           <DialogFooter className="mt-6">
-            <DialogClose render={<Button type="button" variant="outline" />}>
-              Cancelar
-            </DialogClose>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Salvar"}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DialogClose render={<Button type="button" variant="outline" />} />
+                }
+              >
+                Cancelar
+              </TooltipTrigger>
+              <TooltipContent>Fechar sem salvar</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger render={<Button type="submit" disabled={isSaving} />}>
+                {isSaving ? "Salvando..." : "Salvar"}
+              </TooltipTrigger>
+              <TooltipContent>Salvar alterações do médico</TooltipContent>
+            </Tooltip>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -253,13 +289,25 @@ function DeleteDoctorDialog({
 
   return (
     <AlertDialog>
-      <AlertDialogTrigger
-        render={
-          <Button variant="ghost" size="sm" disabled={isDeleting} />
-        }
-      >
-        Excluir
-      </AlertDialogTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <AlertDialogTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={isDeleting}
+                  aria-label="Excluir"
+                />
+              }
+            />
+          }
+        >
+          <Trash2 />
+        </TooltipTrigger>
+        <TooltipContent>Excluir médico</TooltipContent>
+      </Tooltip>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir médico?</AlertDialogTitle>
@@ -270,14 +318,26 @@ function DeleteDoctorDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={isDeleting}
-          >
-            {isDeleting ? "Excluindo..." : "Excluir"}
-          </AlertDialogAction>
+          <Tooltip>
+            <TooltipTrigger render={<AlertDialogCancel />}>
+              Cancelar
+            </TooltipTrigger>
+            <TooltipContent>Fechar sem excluir</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={handleDelete}
+                  disabled={isDeleting}
+                />
+              }
+            >
+              {isDeleting ? "Excluindo..." : "Excluir"}
+            </TooltipTrigger>
+            <TooltipContent>Confirmar exclusão do médico</TooltipContent>
+          </Tooltip>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -299,9 +359,16 @@ export function DoctoresAdminPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" render={<Link to="/admin" />}>
-              Voltar
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button size="sm" variant="outline" render={<Link to="/admin" />} />
+                }
+              >
+                Voltar
+              </TooltipTrigger>
+              <TooltipContent>Voltar para os registros</TooltipContent>
+            </Tooltip>
             <AddDoctorDialog />
           </div>
         </CardHeader>

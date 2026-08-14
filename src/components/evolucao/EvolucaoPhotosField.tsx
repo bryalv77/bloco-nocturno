@@ -8,6 +8,7 @@ import {
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface EvolucaoPhotosFieldProps {
   entries: PhotoEntry[]
@@ -67,7 +68,9 @@ export function EvolucaoPhotosField({
                 "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-purple-200 bg-white/60 text-purple-700 transition-colors",
                 "hover:border-purple-400 hover:bg-purple-50",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40",
-                "disabled:cursor-not-allowed disabled:opacity-50"
+                "disabled:cursor-not-allowed disabled:opacity-50",
+                "dark:border-purple-800 dark:bg-white/5 dark:text-purple-300",
+                "dark:hover:border-purple-600 dark:hover:bg-purple-950/40"
               )}
             >
               <UploadIcon className="size-5" />
@@ -104,7 +107,7 @@ interface PhotoThumbnailProps {
 
 function PhotoThumbnail({ entry, disabled, onRemove, onRetry }: PhotoThumbnailProps) {
   return (
-    <div className="group relative aspect-square overflow-hidden rounded-lg border border-purple-200 bg-purple-50">
+    <div className="group relative aspect-square overflow-hidden rounded-lg border border-purple-200 bg-purple-50 dark:border-purple-800 dark:bg-purple-950/30">
       <img
         src={getEntryUrl(entry)}
         alt="Foto do informe"
@@ -141,17 +144,24 @@ function PhotoThumbnail({ entry, disabled, onRemove, onRetry }: PhotoThumbnailPr
 
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
 
-      <Button
-        type="button"
-        size="icon-xs"
-        variant="destructive"
-        onClick={onRemove}
-        disabled={disabled}
-        className="absolute right-1.5 top-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-        aria-label="Remover foto"
-      >
-        <Trash2Icon className="size-3.5" />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="destructive"
+              onClick={onRemove}
+              disabled={disabled}
+              className="absolute right-1.5 top-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              aria-label="Remover foto"
+            />
+          }
+        >
+          <Trash2Icon className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent>Remover foto</TooltipContent>
+      </Tooltip>
     </div>
   )
 }

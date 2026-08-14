@@ -10,10 +10,10 @@ import interBoldUrl from "/fonts/inter-static/Inter-Bold.ttf?url"
 const PAGE_WIDTH = 210
 const PAGE_HEIGHT = 297
 const MARGIN_X = 20
-const HEADER_BOTTOM = 30
+const HEADER_BOTTOM = 20
 const FOOTER_TOP = PAGE_HEIGHT - 20
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2
-const BODY_LINE_HEIGHT = 5
+const BODY_LINE_HEIGHT_SM = 4.4
 const SECTION_GAP = 7
 const PARAGRAPH_GAP = 2.5
 
@@ -86,7 +86,6 @@ const FONT_WEIGHTS = [
 const INK: readonly [number, number, number] = [25, 25, 25]
 const BODY: readonly [number, number, number] = [55, 55, 55]
 const MUTED: readonly [number, number, number] = [110, 110, 110]
-const RULE: readonly [number, number, number] = [60, 60, 60]
 const RULE_MID: readonly [number, number, number] = [180, 180, 180]
 const RULE_SOFT: readonly [number, number, number] = [222, 222, 222]
 const TINT: readonly [number, number, number] = [247, 247, 247]
@@ -179,20 +178,15 @@ class PdfCursor {
   }
 
   drawPageFrame() {
-    this.draw(RULE)
-    this.doc.setLineWidth(0.5)
-    this.doc.line(MARGIN_X, 13, PAGE_WIDTH - MARGIN_X, 13)
-
     this.setFont("bold", 7.5)
     this.text(MUTED)
-    this.doc.text("", MARGIN_X, 18.5)
-    this.doc.text("PLANTÃO  NOTURNO", PAGE_WIDTH - MARGIN_X, 18.5, {
+    this.doc.text("PLANTÃO  NOTURNO", PAGE_WIDTH - MARGIN_X, 10, {
       align: "right",
     })
 
     this.draw(RULE_SOFT)
     this.doc.setLineWidth(0.2)
-    this.doc.line(MARGIN_X, 21.5, PAGE_WIDTH - MARGIN_X, 21.5)
+    this.doc.line(MARGIN_X, 13, PAGE_WIDTH - MARGIN_X, 13)
   }
 
   drawFooter() {
@@ -231,8 +225,6 @@ class PdfCursor {
       const sub = subtitle.toUpperCase()
       this.doc.text(sub, PAGE_WIDTH / 2, this.y, { align: "center" })
       this.y += 6
-    } else {
-      this.y += 2
     }
   }
 
@@ -241,9 +233,23 @@ class PdfCursor {
 
     const labelColWidth = 42
     const valueColX = MARGIN_X + labelColWidth + 4
-    const rowHeight = 7.4
-    const padY = 5
-    const boxHeight = rows.length * rowHeight + padY * 2
+    const baseRowHeight = 7.4
+    const valueLineHeight = 4.6
+    const padY = 3
+
+    const rowLines = rows.map((row) =>
+      this.doc.splitTextToSize(row.value || "—", CONTENT_WIDTH - labelColWidth - 10) as string[]
+    )
+    const rowHeights = rowLines.map((lines) =>
+      lines.length > 1
+        ? baseRowHeight + (lines.length - 1) * valueLineHeight
+        : baseRowHeight
+    )
+    const rowTops = rowHeights.reduce<number[]>((acc, _height, i) => {
+      acc.push(i === 0 ? 0 : acc[i - 1] + rowHeights[i - 1])
+      return acc
+    }, [])
+    const boxHeight = rowHeights.reduce((sum, h) => sum + h, 0) + padY * 2
 
     this.ensureSpace(boxHeight + 4)
 
@@ -265,7 +271,10 @@ class PdfCursor {
     )
 
     rows.forEach((row, i) => {
-      const rowMidY = boxY + padY + i * rowHeight + rowHeight / 2 + 2.2
+      const rowTop = boxY + padY + rowTops[i]
+      const rowHeight = rowHeights[i]
+      const lines = rowLines[i]
+      const rowMidY = rowTop + rowHeight / 2 + 2.2
 
       this.setFont("bold", 7.5)
       this.text(MUTED)
@@ -273,18 +282,24 @@ class PdfCursor {
 
       this.setFont("normal", 10.5)
       this.text(INK)
-      const display = row.value || "—"
-      const truncated = this.doc.splitTextToSize(display, CONTENT_WIDTH - labelColWidth - 10)
-      this.doc.text(String(truncated[0] ?? ""), valueColX, rowMidY)
+      if (lines.length <= 1) {
+        this.doc.text(lines[0] ?? "", valueColX, rowMidY)
+      } else {
+        const blockHeight = (lines.length - 1) * valueLineHeight
+        const firstLineY = rowTop + rowHeight / 2 + 2.2 - blockHeight / 2
+        lines.forEach((line, lineIdx) => {
+          this.doc.text(line, valueColX, firstLineY + lineIdx * valueLineHeight)
+        })
+      }
 
       if (i < rows.length - 1) {
         this.draw(RULE_SOFT)
         this.doc.setLineWidth(0.15)
         this.doc.line(
           boxX + 2,
-          boxY + padY + (i + 1) * rowHeight,
+          boxY + padY + rowTops[i + 1],
           boxX + CONTENT_WIDTH - 2,
-          boxY + padY + (i + 1) * rowHeight
+          boxY + padY + rowTops[i + 1]
         )
       }
     })
@@ -301,33 +316,33 @@ class PdfCursor {
   }
 
   drawParagraph(text: string) {
-    this.setFont("normal", 10.5)
+    this.setFont("normal", 9.5)
     this.text(BODY)
     const lines = this.doc.splitTextToSize(text, CONTENT_WIDTH)
     for (const line of lines) {
-      this.ensureSpace(BODY_LINE_HEIGHT)
+      this.ensureSpace(BODY_LINE_HEIGHT_SM)
       this.doc.text(line, MARGIN_X, this.y)
-      this.y += BODY_LINE_HEIGHT
+      this.y += BODY_LINE_HEIGHT_SM
     }
     this.y += PARAGRAPH_GAP
   }
 
   drawBulletList(items: string[]) {
-    this.setFont("normal", 10.5)
+    this.setFont("normal", 9.5)
     this.text(BODY)
     const bulletIndent = 6
     const wrapWidth = CONTENT_WIDTH - bulletIndent
     for (const item of items) {
       const lines: string[] = this.doc.splitTextToSize(item, wrapWidth)
       lines.forEach((line: string, idx: number) => {
-        this.ensureSpace(BODY_LINE_HEIGHT)
+        this.ensureSpace(BODY_LINE_HEIGHT_SM)
         if (idx === 0) {
           this.text(MUTED)
           this.doc.text("—", MARGIN_X + 1.5, this.y)
         }
         this.text(BODY)
         this.doc.text(line, MARGIN_X + bulletIndent, this.y)
-        this.y += BODY_LINE_HEIGHT
+        this.y += BODY_LINE_HEIGHT_SM
       })
     }
     this.y += PARAGRAPH_GAP

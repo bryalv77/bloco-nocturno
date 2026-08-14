@@ -24,6 +24,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { DoctorCombobox } from "@/components/evolucao/DoctorCombobox"
 import { EvolucaoPhotosField } from "@/components/evolucao/EvolucaoPhotosField"
 
@@ -79,28 +80,35 @@ export function EvolucaoFormFields({
           <FieldLabel htmlFor="data">Data</FieldLabel>
           <FieldContent>
             <Popover>
-              <PopoverTrigger
-                render={(props) => (
-                  <Button
-                    {...props}
-                    id="data"
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !form.data && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="size-4" />
-                    {form.data ? (
-                      format(selectedDate ?? new Date(), "PPP", {
-                        locale: ptBR,
-                      })
-                    ) : (
-                      <span>Selecione uma data</span>
-                    )}
-                  </Button>
-                )}
-              />
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <PopoverTrigger
+                      render={(props) => (
+                        <Button
+                          {...props}
+                          id="data"
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !form.data && "text-muted-foreground"
+                          )}
+                        >
+                          <CalendarIcon className="size-4" />
+                          {form.data ? (
+                            format(selectedDate ?? new Date(), "PPP", {
+                              locale: ptBR,
+                            })
+                          ) : (
+                            <span>Selecione uma data</span>
+                          )}
+                        </Button>
+                      )}
+                    />
+                  }
+                />
+                <TooltipContent>Selecionar data</TooltipContent>
+              </Tooltip>
               <PopoverContent
                 className="w-auto p-0"
                 align="start"

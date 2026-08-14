@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Pencil, Trash2 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
@@ -27,6 +28,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Card, CardContent } from "@/components/ui/card"
 
 function formatDisplayDate(isoDate: string): string {
   if (!isoDate) return "—"
@@ -68,22 +71,32 @@ export function AdminListPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl px-2 py-4 sm:px-2">
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-xl font-medium text-foreground">
           Evoluções registradas
         </h1>
         <div className="flex gap-2 flex-col sm:flex-row">
-          <Button
-            size="sm"
-            variant="outline"
-            render={<Link to="/admin/doctores" />}
-          >
-            Gerenciar médicos
-          </Button>
-          <Button size="sm" render={<Link to="/" />}>
-            Nova evolução
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  render={<Link to="/admin/doctores" />}
+                />
+              }
+            >
+              Gerenciar médicos
+            </TooltipTrigger>
+            <TooltipContent>Ver e editar a lista de médicos</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger render={<Button size="sm" render={<Link to="/" />} />}>
+              Nova evolução
+            </TooltipTrigger>
+            <TooltipContent>Criar um novo registro de evolução</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
@@ -96,6 +109,9 @@ export function AdminListPage() {
           Nenhuma evolução registrada ainda.
         </p>
       ) : (
+        <Card className="p-0">
+        <CardContent className="p-0">
+          
         <Table>
           <TableHeader>
             <TableRow>
@@ -115,37 +131,60 @@ export function AdminListPage() {
                 <TableCell>{record.plantonista}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1.5">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={<Link to={`/admin/${record.id}`} />}
-                    >
-                      Editar
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDownload(record)}
-                      disabled={generatingId === record.id}
-                    >
-                      {generatingId === record.id ? (
-                        <Spinner className="size-4" />
-                      ) : (
-                        "PDF"
-                      )}
-                    </Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            render={<Link to={`/admin/${record.id}`} />}
+                            aria-label="Editar"
+                          />
+                        }
+                      >
+                        <Pencil />
+                      </TooltipTrigger>
+                      <TooltipContent>Editar evolução</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger
                         render={
                           <Button
                             variant="ghost"
                             size="sm"
-                            disabled={deletingId === record.id}
+                            onClick={() => handleDownload(record)}
+                            disabled={generatingId === record.id}
                           />
                         }
                       >
-                        Excluir
-                      </AlertDialogTrigger>
+                        {generatingId === record.id ? (
+                          <Spinner className="size-4" />
+                        ) : (
+                          "PDF"
+                        )}
+                      </TooltipTrigger>
+                      <TooltipContent>Baixar PDF da evolução</TooltipContent>
+                    </Tooltip>
+                    <AlertDialog>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <AlertDialogTrigger
+                              render={
+                                <Button
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  disabled={deletingId === record.id}
+                                  aria-label="Excluir"
+                                />
+                              }
+                            />
+                          }
+                        >
+                          <Trash2 />
+                        </TooltipTrigger>
+                        <TooltipContent>Excluir evolução</TooltipContent>
+                      </Tooltip>
                       <AlertDialogContent>
                         <AlertDialogHeader>
                           <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
@@ -155,13 +194,25 @@ export function AdminListPage() {
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction
-                            variant="destructive"
-                            onClick={() => handleDelete(record.id)}
-                          >
-                            Excluir
-                          </AlertDialogAction>
+                          <Tooltip>
+                            <TooltipTrigger render={<AlertDialogCancel />}>
+                              Cancelar
+                            </TooltipTrigger>
+                            <TooltipContent>Fechar sem excluir</TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <AlertDialogAction
+                                  variant="destructive"
+                                  onClick={() => handleDelete(record.id)}
+                                />
+                              }
+                            >
+                              Excluir
+                            </TooltipTrigger>
+                            <TooltipContent>Confirmar exclusão do registro</TooltipContent>
+                          </Tooltip>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -171,6 +222,8 @@ export function AdminListPage() {
             ))}
           </TableBody>
         </Table>
+        </CardContent>
+        </Card>
       )}
     </div>
   )
