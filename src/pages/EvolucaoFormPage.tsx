@@ -136,17 +136,16 @@ export function EvolucaoFormPage() {
   }
 
   function removePhoto(id: string) {
-    setPhotos((prev) => {
-      const entry = prev.find((p) => p.id === id)
-      if (entry && entry.kind !== "uploaded") {
-        uploadHandlesRef.current.get(id)?.cancel()
-        uploadHandlesRef.current.delete(id)
-        URL.revokeObjectURL(entry.previewUrl)
-      } else if (entry) {
-        deleteEvolucaoPhotoByUrl(entry.url).catch(() => undefined)
-      }
-      return prev.filter((p) => p.id !== id)
-    })
+    const entry = photosRef.current.find((p) => p.id === id)
+    if (!entry) return
+    if (entry.kind !== "uploaded") {
+      uploadHandlesRef.current.get(id)?.cancel()
+      uploadHandlesRef.current.delete(id)
+      URL.revokeObjectURL(entry.previewUrl)
+    } else {
+      deleteEvolucaoPhotoByUrl(entry.url).catch(() => undefined)
+    }
+    setPhotos((prev) => prev.filter((p) => p.id !== id))
   }
 
   function withValidation(

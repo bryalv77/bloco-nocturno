@@ -182,15 +182,21 @@ export function AdminEditPage() {
   }
 
   function removePhoto(photoId: string) {
-    setPhotos((prev) => {
-      const entry = prev.find((p) => p.id === photoId)
-      if (entry && entry.kind !== "uploaded") {
-        uploadHandlesRef.current.get(photoId)?.cancel()
-        uploadHandlesRef.current.delete(photoId)
-        URL.revokeObjectURL(entry.previewUrl)
+    const entry = photosRef.current.find((p) => p.id === photoId)
+    if (!entry) return
+    if (entry.kind !== "uploaded") {
+      uploadHandlesRef.current.get(photoId)?.cancel()
+      uploadHandlesRef.current.delete(photoId)
+      URL.revokeObjectURL(entry.previewUrl)
+    } else {
+      const isExisting = initialPhotos.some(
+        (p) => p.kind === "uploaded" && p.url === entry.url
+      )
+      if (!isExisting) {
+        deleteEvolucaoPhotoByUrl(entry.url).catch(() => undefined)
       }
-      return prev.filter((p) => p.id !== photoId)
-    })
+    }
+    setPhotos((prev) => prev.filter((p) => p.id !== photoId))
   }
 
   function withValidation(

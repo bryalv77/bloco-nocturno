@@ -1,5 +1,6 @@
 import * as React from "react"
 import { RotateCwIcon, Trash2Icon, UploadIcon } from "lucide-react"
+import { toast } from "sonner"
 
 import {
   getEntryUrl,
@@ -9,6 +10,10 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  EvolucaoPhotosPreviewDialog,
+  type PendingPhoto,
+} from "@/components/evolucao/EvolucaoPhotosPreviewDialog"
 
 interface EvolucaoPhotosFieldProps {
   entries: PhotoEntry[]
@@ -28,16 +33,57 @@ export function EvolucaoPhotosField({
   onRetry,
 }: EvolucaoPhotosFieldProps) {
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const [pendingPhotos, setPendingPhotos] = React.useState<PendingPhoto[]>([])
+  const pendingPhotosRef = React.useRef<PendingPhoto[]>([])
+  pendingPhotosRef.current = pendingPhotos
   const remaining = Math.max(maxPhotos - entries.length, 0)
+
+  React.useEffect(() => {
+    const pending = pendingPhotosRef
+    return () => {
+      pending.current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl))
+    }
+  }, [])
 
   function handleSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const fileList = event.target.files
     if (!fileList || fileList.length === 0) return
-    const files = Array.from(fileList).filter((file) =>
-      file.type.startsWith("image/")
-    )
-    if (files.length > 0) onAdd(files)
+    const selected = Array.from(fileList)
     event.target.value = ""
+    const files = selected.filter((file) => file.type.startsWith("image/"))
+    if (files.length < selected.length) {
+      toast.warning("Somente arquivos de imagem podem ser adicionados.")
+    }
+    if (files.length === 0) return
+    pendingPhotosRef.current.forEach((photo) =>
+      URL.revokeObjectURL(photo.previewUrl)
+    )
+    setPendingPhotos(
+      files.map((file) => ({
+        file,
+        previewUrl: URL.createObjectURL(file),
+      }))
+    )
+  }
+
+  function removePendingPhoto(previewUrl: string) {
+    URL.revokeObjectURL(previewUrl)
+    setPendingPhotos((prev) =>
+      prev.filter((photo) => photo.previewUrl !== previewUrl)
+    )
+  }
+
+  function clearPendingPhotos() {
+    pendingPhotosRef.current.forEach((photo) =>
+      URL.revokeObjectURL(photo.previewUrl)
+    )
+    setPendingPhotos([])
+  }
+
+  function confirmPendingPhotos() {
+    const files = pendingPhotosRef.current.map((photo) => photo.file)
+    clearPendingPhotos()
+    if (files.length > 0) onAdd(files)
   }
 
   return (
@@ -45,7 +91,7 @@ export function EvolucaoPhotosField({
       <FieldLabel>Fotos do informe</FieldLabel>
       <FieldContent>
         <p className="text-xs text-muted-foreground">
-          Até {maxPhotos} fotos. 
+          Até {maxPhotos} fotos. A seleção será revisada antes de adicionar.
         </p>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -93,6 +139,16 @@ export function EvolucaoPhotosField({
           onChange={handleSelect}
           disabled={disabled || remaining === 0}
         />
+
+        {pendingPhotos.length > 0 && (
+          <EvolucaoPhotosPreviewDialog
+            photos={pendingPhotos}
+            remaining={remaining}
+            onRemove={removePendingPhoto}
+            onConfirm={confirmPendingPhotos}
+            onCancel={clearPendingPhotos}
+          />
+        )}
       </FieldContent>
     </Field>
   )
@@ -107,7 +163,7 @@ interface PhotoThumbnailProps {
 
 function PhotoThumbnail({ entry, disabled, onRemove, onRetry }: PhotoThumbnailProps) {
   return (
-    <div className="group relative aspect-square overflow-hidden rounded-lg border border-purple-200 bg-purple-50 dark:border-purple-800 dark:bg-purple-950/30">
+    <div className="relative aspect-square overflow-hidden rounded-lg border border-purple-200 bg-purple-50 dark:border-purple-800 dark:bg-purple-950/30">
       <img
         src={getEntryUrl(entry)}
         alt="Foto do informe"
@@ -142,23 +198,21 @@ function PhotoThumbnail({ entry, disabled, onRemove, onRetry }: PhotoThumbnailPr
         </button>
       )}
 
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-
       <Tooltip>
         <TooltipTrigger
           render={
             <Button
               type="button"
-              size="icon-xs"
-              variant="destructive"
+              size="icon-sm"
+              variant="outline"
               onClick={onRemove}
               disabled={disabled}
-              className="absolute right-1.5 top-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              className="absolute right-1.5 top-1.5 bg-background/90 text-destructive shadow-sm backdrop-blur hover:bg-background dark:bg-background/90"
               aria-label="Remover foto"
             />
           }
         >
-          <Trash2Icon className="size-3.5" />
+          <Trash2Icon />
         </TooltipTrigger>
         <TooltipContent>Remover foto</TooltipContent>
       </Tooltip>

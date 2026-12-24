@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
+import { deleteEvolucaoPhotoByUrl } from "@/lib/evolucaoPhotos"
 import { deleteEvolucao, subscribeEvolucoes } from "@/lib/evolucaoRepository"
 import { downloadEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
 import type { EvolucaoRecord } from "@/types/evolucao"
@@ -47,10 +48,15 @@ export function AdminListPage() {
     return subscribeEvolucoes(setRecords)
   }, [])
 
-  async function handleDelete(id: string) {
-    setDeletingId(id)
+  async function handleDelete(record: EvolucaoRecord) {
+    setDeletingId(record.id)
     try {
-      await deleteEvolucao(id)
+      await deleteEvolucao(record.id)
+      await Promise.all(
+        (record.fotos ?? []).map((url) =>
+          deleteEvolucaoPhotoByUrl(url).catch(() => undefined)
+        )
+      )
       toast.success("Registro excluído.")
     } catch {
       toast.error("Não foi possível excluir o registro.")
@@ -205,7 +211,7 @@ export function AdminListPage() {
                               render={
                                 <AlertDialogAction
                                   variant="destructive"
-                                  onClick={() => handleDelete(record.id)}
+                                  onClick={() => handleDelete(record)}
                                 />
                               }
                             >
