@@ -34,7 +34,7 @@
 Every task must pass before it is considered complete:
 
 ```bash
-npm run typecheck
+pnpm run typecheck
 ```
 
 Never finish a task if either command fails.
