@@ -1,13 +1,36 @@
 import * as React from "react"
-import { Pencil, Trash2 } from "lucide-react"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ArrowUpDownIcon,
+  FileDownIcon,
+  FilterXIcon,
+  ImageIcon,
+  PencilIcon,
+  SearchIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+} from "lucide-react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
+import { usePagination } from "@/hooks/usePagination"
+import {
+  EMPTY_FILTERS,
+  filterAndSort,
+  SORT_OPTIONS,
+  type Filters,
+  type Sort,
+  type SortKey,
+} from "@/lib/evolucaoFilters"
 import { deleteEvolucaoPhotoByUrl } from "@/lib/evolucaoPhotos"
 import { deleteEvolucao, subscribeEvolucoes } from "@/lib/evolucaoRepository"
+import { formatName } from "@/lib/formatName"
 import { downloadEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
+import { cn } from "@/lib/utils"
 import type { EvolucaoRecord } from "@/types/evolucao"
 
+import { Pager } from "@/components/Pager"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,6 +43,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
@@ -29,37 +55,75 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Card, CardContent } from "@/components/ui/card"
+
+const COLUMNS: SortKey[] = [
+  "data",
+  "paciente",
+  "medicoResponsavel",
+  "plantonista",
+  "cirurgia",
+  "fotos",
+  "createdAt",
+  "updatedAt",
+]
 
 function formatDisplayDate(isoDate: string): string {
-  if (!isoDate) return "—"
-  const [year, month, day] = isoDate.split("-")
-  if (!year || !month || !day) return isoDate
-  return `${day}/${month}/${year}`
+  return isoDate ? isoDate.split("-").reverse().join("/") : "—"
+}
+
+function formatTimestamp(timestamp: number): string {
+  return timestamp ? new Date(timestamp).toLocaleDateString("pt-BR") : "—"
+}
+
+function uniqueValues(records: EvolucaoRecord[], key: "medicoResponsavel" | "plantonista") {
+  return [...new Set(records.map((r) => r[key]?.trim()).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, "pt-BR")
+  )
 }
 
 export function AdminListPage() {
   const [records, setRecords] = React.useState<EvolucaoRecord[] | null>(null)
   const [deletingId, setDeletingId] = React.useState<string | null>(null)
   const [generatingId, setGeneratingId] = React.useState<string | null>(null)
+  const [filters, setFilters] = React.useState<Filters>(EMPTY_FILTERS)
+  const [sort, setSort] = React.useState<Sort>({ key: "data", dir: "desc" })
+  const [showFilters, setShowFilters] = React.useState(false)
 
   React.useEffect(() => {
     return subscribeEvolucoes(setRecords)
   }, [])
 
+  const filtered = React.useMemo(
+    () => filterAndSort(records ?? [], filters, sort),
+    [records, filters, sort]
+  )
+  const pagination = usePagination(filtered)
+
+  const activeFilters = Object.entries(filters).filter(
+    ([key, value]) => key !== "search" && value
+  ).length
+
+  function setFilter(key: keyof Filters, value: string) {
+    setFilters((prev) => ({ ...prev, [key]: value }))
+    pagination.setPage(1)
+  }
+
+  function toggleSort(key: SortKey) {
+    setSort((prev) => ({ key, dir: prev.key === key && prev.dir === "asc" ? "desc" : "asc" }))
+    pagination.setPage(1)
+  }
+
   async function handleDelete(record: EvolucaoRecord) {
     setDeletingId(record.id)
+    const toastId = toast.loading("Excluindo registro...")
     try {
       await deleteEvolucao(record.id)
       await Promise.all(
-        (record.fotos ?? []).map((url) =>
-          deleteEvolucaoPhotoByUrl(url).catch(() => undefined)
-        )
+        (record.fotos ?? []).map((url) => deleteEvolucaoPhotoByUrl(url).catch(() => undefined))
       )
-      toast.success("Registro excluído.")
+      toast.success("Registro excluído.", { id: toastId })
     } catch {
-      toast.error("Não foi possível excluir o registro.")
+      toast.error("Não foi possível excluir o registro.", { id: toastId })
     } finally {
       setDeletingId(null)
     }
@@ -67,169 +131,203 @@ export function AdminListPage() {
 
   async function handleDownload(record: EvolucaoRecord) {
     setGeneratingId(record.id)
+    const toastId = toast.loading("Gerando PDF...")
     try {
       await downloadEvolucaoPdf(record)
+      toast.success("PDF baixado.", { id: toastId })
     } catch {
-      toast.error("Não foi possível gerar o PDF. Tente novamente.")
+      toast.error("Não foi possível gerar o PDF. Tente novamente.", { id: toastId })
     } finally {
       setGeneratingId(null)
     }
   }
 
+  function actions(record: EvolucaoRecord) {
+    return (
+      <div className="flex justify-end gap-1">
+        <Button variant="ghost" size="icon" nativeButton={false} render={<Link to={`/admin/${record.id}`} />} aria-label="Editar" title="Editar">
+          <PencilIcon />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF" title="Baixar PDF">
+          {generatingId === record.id ? <Spinner /> : <FileDownIcon />}
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger
+            render={<Button variant="ghost" size="icon" disabled={deletingId === record.id} aria-label="Excluir" title="Excluir" />}
+          >
+            {deletingId === record.id ? <Spinner /> : <Trash2Icon />}
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Esta ação não pode ser desfeita. O registro de {formatName(record.paciente)} será
+                excluído permanentemente.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={() => handleDelete(record)}>
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    )
+  }
+
+  function filterField(label: string, control: React.ReactNode) {
+    return (
+      <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
+        {label}
+        {control}
+      </label>
+    )
+  }
+
+  function doctorSelect(key: "medicoResponsavel" | "plantonista", label: string) {
+    return filterField(
+      label,
+      <NativeSelect className="w-full" value={filters[key]} onChange={(e) => setFilter(key, e.target.value)}>
+        <NativeSelectOption value="">Todos</NativeSelectOption>
+        {uniqueValues(records ?? [], key).map((name) => (
+          <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>
+        ))}
+      </NativeSelect>
+    )
+  }
+
+  function textInput(key: keyof Filters, label: string, type = "text") {
+    return filterField(
+      label,
+      <Input type={type} value={filters[key]} onChange={(e) => setFilter(key, e.target.value)} />
+    )
+  }
+
   return (
-    <div className="mx-auto w-full max-w-5xl px-2 py-4 sm:px-2">
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <h1 className="text-xl font-medium text-foreground">
-          Evoluções registradas
-        </h1>
-        <div className="flex gap-2 flex-col sm:flex-row">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  render={<Link to="/admin/doctores" />}
-                />
-              }
-            >
-              Gerenciar médicos
-            </TooltipTrigger>
-            <TooltipContent>Ver e editar a lista de médicos</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger render={<Button size="sm" render={<Link to="/" />} />}>
-              Nova evolução
-            </TooltipTrigger>
-            <TooltipContent>Criar um novo registro de evolução</TooltipContent>
-          </Tooltip>
+    <div className="flex w-full flex-col gap-3 px-3 py-3 sm:px-5 sm:py-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-base font-semibold">Evoluções registradas</h1>
+        {records && <span className="text-sm text-muted-foreground">{filtered.length} de {records.length}</span>}
+      </div>
+
+      <div className="flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            className="pl-8"
+            placeholder="Buscar em tudo..."
+            aria-label="Buscar"
+            value={filters.search}
+            onChange={(e) => setFilter("search", e.target.value)}
+          />
         </div>
+        <Button variant={showFilters ? "secondary" : "outline"} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+          <SlidersHorizontalIcon data-icon="inline-start" />
+          <span className="hidden sm:inline">Filtros</span>
+          {activeFilters > 0 && <span className="rounded bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span>}
+        </Button>
+      </div>
+
+      {showFilters && (
+        <div className="grid grid-cols-2 gap-2 rounded-lg border bg-card p-3 md:grid-cols-4">
+          {textInput("from", "De", "date")}
+          {textInput("to", "Até", "date")}
+          {textInput("paciente", "Paciente")}
+          {textInput("cirurgia", "Cirurgia")}
+          {doctorSelect("medicoResponsavel", "Médico responsável")}
+          {doctorSelect("plantonista", "Plantonista")}
+          {filterField(
+            "Fotos",
+            <NativeSelect className="w-full" value={filters.fotos} onChange={(e) => setFilter("fotos", e.target.value)}>
+              <NativeSelectOption value="">Todas</NativeSelectOption>
+              <NativeSelectOption value="com">Com fotos</NativeSelectOption>
+              <NativeSelectOption value="sem">Sem fotos</NativeSelectOption>
+            </NativeSelect>
+          )}
+          <Button variant="ghost" className="self-end" onClick={() => { setFilters(EMPTY_FILTERS); pagination.setPage(1) }}>
+            <FilterXIcon data-icon="inline-start" />
+            Limpar
+          </Button>
+        </div>
+      )}
+
+      {/* phones have no column headers to tap */}
+      <div className="flex gap-2 lg:hidden">
+        <NativeSelect className="flex-1" aria-label="Ordenar por" value={sort.key} onChange={(e) => { setSort({ ...sort, key: e.target.value as SortKey }); pagination.setPage(1) }}>
+          {COLUMNS.map((key) => (
+            <NativeSelectOption key={key} value={key}>Ordenar: {SORT_OPTIONS[key]}</NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <Button variant="outline" size="icon" onClick={() => toggleSort(sort.key)} aria-label={sort.dir === "asc" ? "Crescente" : "Decrescente"}>
+          {sort.dir === "asc" ? <ArrowUpIcon /> : <ArrowDownIcon />}
+        </Button>
       </div>
 
       {records === null ? (
-        <div className="flex justify-center py-16">
-          <Spinner className="size-6" />
+        <div className="flex flex-col gap-2" aria-busy="true">
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-14" />)}
         </div>
-      ) : records.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
-          Nenhuma evolução registrada ainda.
+          {records.length === 0 ? "Nenhuma evolução registrada ainda." : "Nenhum registro encontrado com esses filtros."}
         </p>
       ) : (
-        <Card className="p-0">
-        <CardContent className="p-0">
-          
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Data</TableHead>
-              <TableHead>Paciente</TableHead>
-              <TableHead>Médico Responsável</TableHead>
-              <TableHead>Plantonista</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {records.map((record) => (
-              <TableRow key={record.id}>
-                <TableCell>{formatDisplayDate(record.data)}</TableCell>
-                <TableCell>{record.paciente}</TableCell>
-                <TableCell>{record.medicoResponsavel}</TableCell>
-                <TableCell>{record.plantonista}</TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1.5">
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            render={<Link to={`/admin/${record.id}`} />}
-                            aria-label="Editar"
-                          />
-                        }
-                      >
-                        <Pencil />
-                      </TooltipTrigger>
-                      <TooltipContent>Editar evolução</TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDownload(record)}
-                            disabled={generatingId === record.id}
-                          />
-                        }
-                      >
-                        {generatingId === record.id ? (
-                          <Spinner className="size-4" />
-                        ) : (
-                          "PDF"
-                        )}
-                      </TooltipTrigger>
-                      <TooltipContent>Baixar PDF da evolução</TooltipContent>
-                    </Tooltip>
-                    <AlertDialog>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <AlertDialogTrigger
-                              render={
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  disabled={deletingId === record.id}
-                                  aria-label="Excluir"
-                                />
-                              }
-                            />
-                          }
-                        >
-                          <Trash2 />
-                        </TooltipTrigger>
-                        <TooltipContent>Excluir evolução</TooltipContent>
-                      </Tooltip>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Esta ação não pode ser desfeita. O registro de{" "}
-                            {record.paciente} será excluído permanentemente.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <Tooltip>
-                            <TooltipTrigger render={<AlertDialogCancel />}>
-                              Cancelar
-                            </TooltipTrigger>
-                            <TooltipContent>Fechar sem excluir</TooltipContent>
-                          </Tooltip>
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <AlertDialogAction
-                                  variant="destructive"
-                                  onClick={() => handleDelete(record)}
-                                />
-                              }
-                            >
-                              Excluir
-                            </TooltipTrigger>
-                            <TooltipContent>Confirmar exclusão do registro</TooltipContent>
-                          </Tooltip>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </TableCell>
-              </TableRow>
+        <>
+          <ul className="divide-y rounded-lg border bg-card lg:hidden">
+            {pagination.pageItems.map((record) => (
+              <li key={record.id} className="flex items-center gap-1 py-2 pr-1 pl-3">
+                <Link to={`/admin/${record.id}`} className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-foreground">{formatName(record.paciente)}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {formatDisplayDate(record.data)} · {record.medicoResponsavel}
+                    {record.fotos?.length ? (
+                      <> · <ImageIcon className="inline size-3" /> {record.fotos.length}</>
+                    ) : null}
+                  </p>
+                </Link>
+                {actions(record)}
+              </li>
             ))}
-          </TableBody>
-        </Table>
-        </CardContent>
-        </Card>
+          </ul>
+
+          <div className="hidden rounded-lg border bg-card lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  {COLUMNS.map((key) => (
+                    <TableHead key={key} aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+                      <button type="button" onClick={() => toggleSort(key)} className={cn("flex cursor-pointer items-center gap-1 rounded text-xs font-medium text-muted-foreground hover:text-foreground", sort.key === key && "text-foreground")}>
+                        {SORT_OPTIONS[key]}
+                        {sort.key !== key ? <ArrowUpDownIcon className="size-3 opacity-40" /> : sort.dir === "asc" ? <ArrowUpIcon className="size-3" /> : <ArrowDownIcon className="size-3" />}
+                      </button>
+                    </TableHead>
+                  ))}
+                  <TableHead className="text-right text-xs text-muted-foreground">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pagination.pageItems.map((record) => (
+                  <TableRow key={record.id}>
+                    <TableCell className="tabular-nums">{formatDisplayDate(record.data)}</TableCell>
+                    <TableCell className="font-medium whitespace-normal">{formatName(record.paciente)}</TableCell>
+                    <TableCell className="whitespace-normal">{record.medicoResponsavel}</TableCell>
+                    <TableCell className="whitespace-normal">{record.plantonista}</TableCell>
+                    <TableCell className="max-w-64 truncate">{record.cirurgia || "—"}</TableCell>
+                    <TableCell className="tabular-nums">{record.fotos?.length ?? 0}</TableCell>
+                    <TableCell className="tabular-nums">{formatTimestamp(record.createdAt)}</TableCell>
+                    <TableCell className="tabular-nums">{formatTimestamp(record.updatedAt)}</TableCell>
+                    <TableCell>{actions(record)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <Pager {...pagination} onPage={pagination.setPage} />
+        </>
       )}
     </div>
   )

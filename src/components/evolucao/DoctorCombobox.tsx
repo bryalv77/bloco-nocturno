@@ -20,6 +20,8 @@ interface DoctorComboboxProps {
   value: string
   onChange: (value: string) => void
   doctors: DoctorEntry[]
+  /** Notes by doctor key; when given, each option shows its note. */
+  notes?: Record<string, string> | null
   placeholder?: string
   className?: string
   "aria-invalid"?: boolean
@@ -38,6 +40,7 @@ export function DoctorCombobox({
   value,
   onChange,
   doctors,
+  notes,
   placeholder,
   className,
   "aria-invalid": ariaInvalid,
@@ -54,6 +57,12 @@ export function DoctorCombobox({
   }, [doctors, canAdd, trimmedValue])
 
   const itemToString = React.useCallback((item: string) => stripAddPrefix(item), [])
+
+  function noteFor(name: string): string | undefined {
+    const doctor = doctors.find((d) => normalizeName(d.name) === normalizeName(name))
+    return doctor && notes?.[doctor.key]
+  }
+  const selectedNote = noteFor(value)
 
   const [isAdding, setIsAdding] = React.useState(false)
 
@@ -87,6 +96,7 @@ export function DoctorCombobox({
   }
 
   return (
+    <>
     <Combobox
       items={items}
       value={value}
@@ -119,12 +129,27 @@ export function DoctorCombobox({
             return (
               <ComboboxItem value={item}>
                 <StethoscopeIcon className="size-4 text-muted-foreground" />
-                <span>{item}</span>
+                <span className="min-w-0 break-words">
+                  {item}
+                  {noteFor(item) && (
+                    <>
+                      {" - "}
+                      <strong className="font-bold">{noteFor(item)}</strong>
+                    </>
+                  )}
+                </span>
               </ComboboxItem>
             )
           }}
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
+    {/* the input can't style part of its text, so the chosen note goes below */}
+    {selectedNote && (
+      <p className="text-sm break-words text-muted-foreground">
+        {value} - <strong className="font-bold text-foreground">{selectedNote}</strong>
+      </p>
+    )}
+    </>
   )
 }

@@ -58,7 +58,7 @@ export function EvolucaoPhotosPreviewDialog({
             {photos.map((photo) => (
               <div
                 key={photo.previewUrl}
-                className="relative aspect-square overflow-hidden rounded-lg border border-purple-200 bg-purple-50 dark:border-purple-800 dark:bg-purple-950/30"
+                className="relative aspect-square overflow-hidden rounded-lg border bg-muted"
               >
                 <img
                   src={photo.previewUrl}

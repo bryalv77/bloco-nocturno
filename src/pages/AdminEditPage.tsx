@@ -1,4 +1,5 @@
 import * as React from "react"
+import { FileDownIcon, PrinterIcon, SaveIcon, Trash2Icon } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 
@@ -14,6 +15,7 @@ import {
   type PhotoEntry,
   type PhotoUploadHandle,
 } from "@/lib/evolucaoPhotos"
+import { formatName } from "@/lib/formatName"
 import { downloadEvolucaoPdf, printEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
 import { validateEvolucao } from "@/lib/validateEvolucao"
 import {
@@ -33,7 +35,9 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { BackButton } from "@/components/BackButton"
+import { FormActions } from "@/components/evolucao/FormActions"
+import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { EvolucaoFormFields } from "@/components/evolucao/EvolucaoFormFields"
@@ -73,7 +77,7 @@ export function AdminEditPage() {
       }
       setForm({
         data: record.data,
-        paciente: record.paciente,
+        paciente: formatName(record.paciente),
         medicoResponsavel: record.medicoResponsavel,
         plantonista: record.plantonista,
         cirurgia: record.cirurgia,
@@ -323,7 +327,7 @@ export function AdminEditPage() {
           Registro não encontrado.
         </p>
         <Tooltip>
-          <TooltipTrigger render={<Button size="sm" render={<Link to="/admin" />} />}>
+          <TooltipTrigger render={<Button size="sm" nativeButton={false} render={<Link to="/admin" />} />}>
             Voltar para a lista
           </TooltipTrigger>
           <TooltipContent>Voltar para os registros</TooltipContent>
@@ -335,25 +339,18 @@ export function AdminEditPage() {
   if (!form) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
-        <Spinner className="size-6" />
+        <Spinner className="size-6 text-primary" />
       </div>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <CardTitle className="text-xl">Editar evolução</CardTitle>
-          <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="ghost" size="sm" render={<Link to="/admin" />} />}
-            >
-              Voltar
-            </TooltipTrigger>
-            <TooltipContent>Voltar para os registros</TooltipContent>
-          </Tooltip>
-        </CardHeader>
+    <div className="mx-auto w-full max-w-3xl px-3 py-3 sm:px-5 sm:py-6">
+      <div className="mb-3 flex items-center gap-2">
+        <BackButton />
+        <h1 className="text-base font-semibold">Editar evolução</h1>
+      </div>
+      <Card size="sm">
         <CardContent>
           <EvolucaoFormFields
             form={form}
@@ -365,71 +362,41 @@ export function AdminEditPage() {
             onRetryPhoto={retryPhoto}
             photosDisabled={isSaving}
           />
-
-          <div className="mt-6 flex flex-wrap justify-end gap-2">
-            <AlertDialog>
-              <Tooltip>
-                <TooltipTrigger render={<AlertDialogTrigger render={<Button variant="destructive" />} />}>
-                  Excluir
-                </TooltipTrigger>
-                <TooltipContent>Excluir esta evolução</TooltipContent>
-              </Tooltip>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Esta ação não pode ser desfeita.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <Tooltip>
-                    <TooltipTrigger render={<AlertDialogCancel />}>
-                      Cancelar
-                    </TooltipTrigger>
-                    <TooltipContent>Fechar sem excluir</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <AlertDialogAction variant="destructive" onClick={handleDelete} />
-                      }
-                    >
-                      Excluir
-                    </TooltipTrigger>
-                    <TooltipContent>Confirmar exclusão do registro</TooltipContent>
-                  </Tooltip>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button variant="outline" onClick={handlePrint} disabled={isPrinting} />
-                }
-              >
-                {isPrinting ? <Spinner /> : "Imprimir"}
-              </TooltipTrigger>
-              <TooltipContent>Imprimir a evolução</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button variant="outline" onClick={handleDownload} disabled={isDownloading} />
-                }
-              >
-                {isDownloading ? <Spinner /> : "Baixar PDF"}
-              </TooltipTrigger>
-              <TooltipContent>Baixar o PDF da evolução</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger render={<Button onClick={handleSave} disabled={isSaving} />}>
-                {isSaving ? "Salvando..." : "Salvar"}
-              </TooltipTrigger>
-              <TooltipContent>Salvar alterações</TooltipContent>
-            </Tooltip>
-          </div>
         </CardContent>
       </Card>
+
+      <FormActions>
+        <AlertDialog>
+          <AlertDialogTrigger
+            render={<Button variant="destructive" size="lg" className="sm:mr-auto" aria-label="Excluir" title="Excluir" />}
+          >
+            <Trash2Icon />
+            <span className="hidden sm:inline">Excluir</span>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
+              <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={handleDelete}>Excluir</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <Button variant="outline" size="lg" onClick={handlePrint} disabled={isPrinting} aria-label="Imprimir" title="Imprimir">
+          {isPrinting ? <Spinner /> : <PrinterIcon />}
+          <span className="hidden sm:inline">Imprimir</span>
+        </Button>
+        <Button variant="outline" size="lg" onClick={handleDownload} disabled={isDownloading} aria-label="Baixar PDF" title="Baixar PDF">
+          {isDownloading ? <Spinner /> : <FileDownIcon />}
+          <span className="hidden sm:inline">Baixar PDF</span>
+        </Button>
+        <Button size="lg" className="flex-1 sm:flex-none" onClick={handleSave} disabled={isSaving}>
+          {isSaving ? <Spinner /> : <SaveIcon data-icon="inline-start" />}
+          {isSaving ? "Salvando..." : "Salvar"}
+        </Button>
+      </FormActions>
     </div>
   )
 }

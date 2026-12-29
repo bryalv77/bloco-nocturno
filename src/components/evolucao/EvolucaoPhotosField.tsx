@@ -94,7 +94,7 @@ export function EvolucaoPhotosField({
           Até {maxPhotos} fotos. A seleção será revisada antes de adicionar.
         </p>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {entries.map((entry) => (
             <PhotoThumbnail
               key={entry.id}
@@ -111,17 +111,15 @@ export function EvolucaoPhotosField({
               onClick={() => inputRef.current?.click()}
               disabled={disabled}
               className={cn(
-                "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-purple-200 bg-white/60 text-purple-700 transition-colors",
-                "hover:border-purple-400 hover:bg-purple-50",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40",
-                "disabled:cursor-not-allowed disabled:opacity-50",
-                "dark:border-purple-800 dark:bg-white/5 dark:text-purple-300",
-                "dark:hover:border-purple-600 dark:hover:bg-purple-950/40"
+                "flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-muted-foreground transition-colors",
+                "hover:border-primary hover:bg-primary/5 hover:text-primary",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "disabled:cursor-not-allowed disabled:opacity-50"
               )}
             >
               <UploadIcon className="size-5" />
               <span className="text-xs font-medium">
-                Adicionar foto
+                Adicionar
               </span>
               <span className="text-[10px] text-muted-foreground">
                 {remaining} restante{remaining === 1 ? "" : "s"}
@@ -163,7 +161,7 @@ interface PhotoThumbnailProps {
 
 function PhotoThumbnail({ entry, disabled, onRemove, onRetry }: PhotoThumbnailProps) {
   return (
-    <div className="relative aspect-square overflow-hidden rounded-lg border border-purple-200 bg-purple-50 dark:border-purple-800 dark:bg-purple-950/30">
+    <div className="relative aspect-square overflow-hidden rounded-lg border bg-muted">
       <img
         src={getEntryUrl(entry)}
         alt="Foto do informe"
@@ -171,7 +169,7 @@ function PhotoThumbnail({ entry, disabled, onRemove, onRetry }: PhotoThumbnailPr
       />
 
       {entry.kind === "uploading" && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-purple-950/50 text-white">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/60 text-white">
           <span className="text-[10px] font-medium">
             Enviando... {Math.round(entry.progress * 100)}%
           </span>

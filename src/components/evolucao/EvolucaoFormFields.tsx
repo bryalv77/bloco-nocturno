@@ -3,10 +3,11 @@ import { format } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { CalendarIcon } from "lucide-react"
 
-import { useDoctores } from "@/hooks/useDoctores"
+import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
 import { MAX_EVOLUCAO_PHOTOS, type EvolucaoFormData } from "@/types/evolucao"
 import type { PhotoEntry } from "@/lib/evolucaoPhotos"
 
+import { formatName } from "@/lib/formatName"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -72,10 +73,11 @@ export function EvolucaoFormFields({
     [form.data]
   )
   const doctors = useDoctores()
+  const notes = useDoctorNotes()
 
   return (
     <FieldGroup>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         <Field data-invalid={!!errors.data}>
           <FieldLabel htmlFor="data">Data</FieldLabel>
           <FieldContent>
@@ -96,7 +98,7 @@ export function EvolucaoFormFields({
                         >
                           <CalendarIcon className="size-4" />
                           {form.data ? (
-                            format(selectedDate ?? new Date(), "PPP", {
+                            format(selectedDate ?? new Date(), "dd/MM/yyyy", {
                               locale: ptBR,
                             })
                           ) : (
@@ -126,20 +128,22 @@ export function EvolucaoFormFields({
           </FieldContent>
         </Field>
 
-        <Field data-invalid={!!errors.paciente}>
+        <Field data-invalid={!!errors.paciente} className="order-first col-span-2">
           <FieldLabel htmlFor="paciente">Paciente</FieldLabel>
           <FieldContent>
             <Input
               id="paciente"
               value={form.paciente}
               onChange={(event) => onChange("paciente", event.target.value)}
+              onBlur={() => onChange("paciente", formatName(form.paciente))}
+              autoCapitalize="words"
               placeholder="Nome completo do paciente"
             />
             <FieldError>{errors.paciente}</FieldError>
           </FieldContent>
         </Field>
 
-        <Field data-invalid={!!errors.medicoResponsavel}>
+        <Field data-invalid={!!errors.medicoResponsavel} className="order-1 col-span-2 sm:col-span-1">
           <FieldLabel htmlFor="medicoResponsavel">
             Médico Responsável
           </FieldLabel>
@@ -149,6 +153,7 @@ export function EvolucaoFormFields({
               value={form.medicoResponsavel}
               onChange={(value) => onChange("medicoResponsavel", value)}
               doctors={doctors}
+              notes={notes}
               placeholder="Selecione ou digite um nome"
               aria-invalid={!!errors.medicoResponsavel}
             />
@@ -156,7 +161,7 @@ export function EvolucaoFormFields({
           </FieldContent>
         </Field>
 
-        <Field data-invalid={!!errors.plantonista}>
+        <Field data-invalid={!!errors.plantonista} className="order-1 col-span-2 sm:col-span-1">
           <FieldLabel htmlFor="plantonista">Plantonista</FieldLabel>
           <FieldContent>
             <DoctorCombobox
@@ -171,7 +176,7 @@ export function EvolucaoFormFields({
           </FieldContent>
         </Field>
 
-        <Field className="sm:col-span-2">
+        <Field>
           <FieldLabel htmlFor="cirurgia">Cirurgia</FieldLabel>
           <FieldContent>
             <Input
@@ -189,7 +194,7 @@ export function EvolucaoFormFields({
         <FieldContent>
           <Textarea
             id="evolucao"
-            rows={6}
+            rows={4}
             value={form.evolucao}
             onChange={(event) => onChange("evolucao", event.target.value)}
             placeholder="Descreva o estado clínico do paciente durante o plantão"
@@ -203,7 +208,7 @@ export function EvolucaoFormFields({
         <FieldContent>
           <Textarea
             id="conduta"
-            rows={5}
+            rows={3}
             value={form.conduta}
             onChange={(event) => onChange("conduta", event.target.value)}
             placeholder={"Uma conduta por linha, ex.:\nManter analgesia conforme prescrição."}
@@ -216,7 +221,7 @@ export function EvolucaoFormFields({
         <FieldContent>
           <Textarea
             id="observacoes"
-            rows={4}
+            rows={2}
             value={form.observacoes}
             onChange={(event) =>
               onChange("observacoes", event.target.value)

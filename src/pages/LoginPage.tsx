@@ -1,5 +1,6 @@
 import * as React from "react"
-import { Navigate, useLocation, useNavigate } from "react-router-dom"
+import { LogInIcon } from "lucide-react"
+import { Navigate, useLocation } from "react-router-dom"
 import { FirebaseError } from "firebase/app"
 
 import { useAuth } from "@/contexts/AuthContext"
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 function authErrorMessage(error: unknown): string {
@@ -25,7 +27,6 @@ function authErrorMessage(error: unknown): string {
 
 export function LoginPage() {
   const { user, login } = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
@@ -34,7 +35,7 @@ export function LoginPage() {
 
   if (user) {
     const redirectTo =
-      (location.state as { from?: string } | null)?.from ?? "/admin"
+      (location.state as { from?: string } | null)?.from ?? "/"
     return <Navigate to={redirectTo} replace />
   }
 
@@ -44,7 +45,6 @@ export function LoginPage() {
     setIsSubmitting(true)
     try {
       await login(email, password)
-      navigate("/admin", { replace: true })
     } catch (submitError) {
       setError(authErrorMessage(submitError))
     } finally {
@@ -92,6 +92,7 @@ export function LoginPage() {
                 <TooltipTrigger
                   render={<Button type="submit" disabled={isSubmitting} />}
                 >
+                  {isSubmitting ? <Spinner /> : <LogInIcon data-icon="inline-start" />}
                   {isSubmitting ? "Entrando..." : "Entrar"}
                 </TooltipTrigger>
                 <TooltipContent>Acessar com e-mail e senha</TooltipContent>

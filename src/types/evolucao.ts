@@ -1,4 +1,4 @@
-export const MAX_EVOLUCAO_PHOTOS = 4
+export const MAX_EVOLUCAO_PHOTOS = 6
 
 export interface EvolucaoFormData {
   data: string

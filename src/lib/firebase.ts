@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app"
-import { getAuth } from "firebase/auth"
-import { getDatabase } from "firebase/database"
-import { getStorage } from "firebase/storage"
+import { connectAuthEmulator, getAuth } from "firebase/auth"
+import { connectDatabaseEmulator, getDatabase } from "firebase/database"
+import { connectStorageEmulator, getStorage } from "firebase/storage"
 import { isSupported, getAnalytics } from "firebase/analytics"
 
 const firebaseConfig = {
@@ -19,6 +19,13 @@ export const firebaseApp = initializeApp(firebaseConfig)
 export const auth = getAuth(firebaseApp)
 export const database = getDatabase(firebaseApp)
 export const storage = getStorage(firebaseApp)
+
+// Local testing against fake data: VITE_EMULATORS=1 pnpm dev
+if (import.meta.env.DEV && import.meta.env.VITE_EMULATORS) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true })
+  connectDatabaseEmulator(database, "127.0.0.1", 9000)
+  connectStorageEmulator(storage, "127.0.0.1", 9199)
+}
 
 isSupported()
   .then((supported) => {

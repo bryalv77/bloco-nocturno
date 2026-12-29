@@ -1,9 +1,10 @@
 import * as React from "react"
-import { Pencil, Trash2 } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Pencil, PlusIcon, SearchIcon, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
+import { usePagination } from "@/hooks/usePagination"
+import { fold } from "@/lib/evolucaoFilters"
 import {
   addDoctor,
   deleteDoctor,
@@ -23,7 +24,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Dialog,
   DialogClose,
@@ -34,6 +34,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { BackButton } from "@/components/BackButton"
+import { Pager } from "@/components/Pager"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Field,
   FieldContent,
@@ -42,14 +46,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -102,8 +98,9 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
       }}
     >
       <Tooltip>
-        <TooltipTrigger render={<DialogTrigger render={<Button size="sm" />} />}>
-          Adicionar médico
+        <TooltipTrigger render={<DialogTrigger render={<Button />} />}>
+          <PlusIcon data-icon="inline-start" />
+          Adicionar
         </TooltipTrigger>
         <TooltipContent>Cadastrar um novo médico</TooltipContent>
       </Tooltip>
@@ -156,6 +153,7 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
             </Tooltip>
             <Tooltip>
               <TooltipTrigger render={<Button type="submit" disabled={isSaving} />}>
+                {isSaving && <Spinner />}
                 {isSaving ? "Salvando..." : "Adicionar"}
               </TooltipTrigger>
               <TooltipContent>Salvar novo médico</TooltipContent>
@@ -374,72 +372,64 @@ function DeleteDoctorDialog({
 export function DoctoresAdminPage() {
   const doctors = useDoctores()
   const notes = useDoctorNotes()
+  const [search, setSearch] = React.useState("")
+
+  const filtered = doctors
+    .filter((doctor) => fold(`${doctor.name} ${notes?.[doctor.key] ?? ""}`).includes(fold(search)))
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+  const pagination = usePagination(filtered)
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-      <Card>
-        <CardHeader className="flex-row items-center justify-between gap-4">
-          <div>
-            <CardTitle className="text-xl">Médicos</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Gerencie a lista de médicos utilizados nos formulários de
-              evolução.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button size="sm" variant="outline" render={<Link to="/admin" />} />
-                }
-              >
-                Voltar
-              </TooltipTrigger>
-              <TooltipContent>Voltar para os registros</TooltipContent>
-            </Tooltip>
-            <AddDoctorDialog />
-          </div>
-        </CardHeader>
-        <CardContent>
-          {doctors.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Nenhum médico cadastrado ainda.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {doctors.map((doctor) => (
-                  <TableRow key={doctor.key}>
-                    <TableCell className="whitespace-normal">
-                      {doctor.name}
-                      {notes?.[doctor.key] && (
-                        <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">
-                          {notes[doctor.key]}
-                        </p>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <EditDoctorDialog
-                          doctor={doctor}
-                          savedNotes={notes && (notes[doctor.key] ?? "")}
-                        />
-                        <DeleteDoctorDialog doctor={doctor} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 py-3 sm:px-5 sm:py-5">
+      <div className="flex items-center gap-2">
+        <BackButton />
+        <h1 className="flex-1 text-base font-semibold">Médicos</h1>
+        <AddDoctorDialog />
+      </div>
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          className="pl-8"
+          placeholder="Buscar por nome ou notas..."
+          aria-label="Buscar médico"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value)
+            pagination.setPage(1)
+          }}
+        />
+      </div>
+
+      {notes === null ? (
+        <div className="flex flex-col gap-2" aria-busy="true">
+          {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}
+        </div>
+      ) : filtered.length === 0 ? (
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          {doctors.length === 0 ? "Nenhum médico cadastrado ainda." : "Nenhum médico encontrado."}
+        </p>
+      ) : (
+        <>
+          <ul className="divide-y rounded-lg border bg-card">
+            {pagination.pageItems.map((doctor) => (
+              <li key={doctor.key} className="flex items-center gap-1 py-2 pr-1 pl-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium break-words">{doctor.name}</p>
+                  {notes[doctor.key] && (
+                    <p className="line-clamp-3 text-xs break-words whitespace-pre-wrap text-muted-foreground">
+                      {notes[doctor.key]}
+                    </p>
+                  )}
+                </div>
+                <EditDoctorDialog doctor={doctor} savedNotes={notes[doctor.key] ?? ""} />
+                <DeleteDoctorDialog doctor={doctor} />
+              </li>
+            ))}
+          </ul>
+          <Pager {...pagination} onPage={pagination.setPage} />
+        </>
+      )}
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import { jsPDF } from "jspdf"
 
-import type { EvolucaoFormData } from "@/types/evolucao"
+import { formatName } from "@/lib/formatName"
+import { fetchHospitalLogo } from "@/lib/hospitalLogo"
+import { MAX_EVOLUCAO_PHOTOS, type EvolucaoFormData } from "@/types/evolucao"
 
 import interRegularUrl from "/fonts/inter-static/Inter-Regular.ttf?url"
 import interMediumUrl from "/fonts/inter-static/Inter-Medium.ttf?url"
@@ -141,6 +143,7 @@ class PdfCursor {
   doc: jsPDF
   y: number
   pageNumber: number
+  logo = ""
 
   constructor(doc: jsPDF) {
     this.doc = doc
@@ -178,6 +181,13 @@ class PdfCursor {
   }
 
   drawPageFrame() {
+    if (this.logo) {
+      // Sits in the empty left side of the header, so nothing else moves.
+      const { width, height } = this.doc.getImageProperties(this.logo)
+      const scale = Math.min(40 / width, 9 / height)
+      this.doc.addImage(this.logo, "PNG", MARGIN_X, 2.5, width * scale, height * scale, "hospital-logo")
+    }
+
     this.setFont("bold", 7.5)
     this.text(MUTED)
     this.doc.text("PLANTÃO  NOTURNO", PAGE_WIDTH - MARGIN_X, 10, {
@@ -372,7 +382,8 @@ class PdfCursor {
   drawPhotoGrid(photos: PhotoSlot[]) {
     if (photos.length === 0) return
 
-    const cols = 2
+    // 5-6 photos use a third column, so the grid never grows past two rows
+    const cols = photos.length > 4 ? 3 : 2
     const rows = Math.ceil(photos.length / cols)
     const gap = 3
     const availableWidth = CONTENT_WIDTH - gap * (cols - 1)
@@ -386,7 +397,7 @@ class PdfCursor {
     this.draw(RULE_SOFT)
     this.doc.setLineWidth(0.25)
 
-    photos.slice(0, 4).forEach((photo, index) => {
+    photos.forEach((photo, index) => {
       const r = Math.floor(index / cols)
       const c = index % cols
       const x = MARGIN_X + c * (cellW + gap)
@@ -429,6 +440,7 @@ export async function buildEvolucaoPdf(
   }
 
   const cursor = new PdfCursor(doc)
+  cursor.logo = await fetchHospitalLogo().catch(() => "")
   cursor.drawPageFrame()
   cursor.drawFooter()
 
@@ -438,7 +450,7 @@ export async function buildEvolucaoPdf(
 
   const metaRows: Array<{ label: string; value: string }> = []
   if (data.data) metaRows.push({ label: "Data", value: formatDisplayDate(data.data) })
-  if (data.paciente) metaRows.push({ label: "Paciente", value: data.paciente })
+  if (data.paciente) metaRows.push({ label: "Paciente", value: formatName(data.paciente) })
   if (data.medicoResponsavel)
     metaRows.push({ label: "Médico responsável", value: data.medicoResponsavel })
   if (data.plantonista) metaRows.push({ label: "Plantonista", value: data.plantonista })
@@ -461,7 +473,7 @@ export async function buildEvolucaoPdf(
     cursor.drawParagraph(data.observacoes)
   }
 
-  const fotosUrls = (data.fotos ?? []).slice(0, 4)
+  const fotosUrls = (data.fotos ?? []).slice(0, MAX_EVOLUCAO_PHOTOS)
   if (fotosUrls.length > 0) {
     const slots = (
       await Promise.all(fotosUrls.map(loadPhotoSlot))
@@ -479,7 +491,7 @@ export async function buildEvolucaoPdf(
 }
 
 function evolucaoFileName(data: EvolucaoFormData): string {
-  const slug = (data.paciente || "paciente")
+  const slug = (data.paciente.trim() || "paciente")
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
@@ -498,5 +510,5 @@ export async function printEvolucaoPdf(data: EvolucaoFormData): Promise<void> {
   const doc = await buildEvolucaoPdf(data)
   doc.autoPrint()
   const blobUrl = doc.output("bloburl")
-  window.open(blobUrl.href, "_blank")
+  window.open(String(blobUrl), "_blank")
 }

@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "check": "node --experimental-strip-types scripts/check.ts",
     "deploy": "firebase deploy --only hosting"
   },
   "dependencies": {

@@ -11,6 +11,7 @@ import {
 } from "firebase/database"
 
 import { database } from "@/lib/firebase"
+import { formatName } from "@/lib/formatName"
 import type { EvolucaoFormData, EvolucaoRecord } from "@/types/evolucao"
 
 const EVOLUCOES_PATH = "evolucoes"
@@ -21,19 +22,17 @@ function evolucoesRef() {
 
 export async function createEvolucao(
   data: EvolucaoFormData,
-  createdBy: string | null
+  createdBy: string | null,
+  id = push(evolucoesRef()).key as string
 ): Promise<string> {
-  const newRef = push(evolucoesRef())
-  await update(newRef, {
+  await update(child(evolucoesRef(), id), {
     ...data,
+    paciente: formatName(data.paciente),
     createdBy,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
-  if (!newRef.key) {
-    throw new Error("Falha ao gerar identificador do registro.")
-  }
-  return newRef.key
+  return id
 }
 
 export async function updateEvolucao(
@@ -42,6 +41,7 @@ export async function updateEvolucao(
 ): Promise<void> {
   await update(child(evolucoesRef(), id), {
     ...data,
+    paciente: formatName(data.paciente),
     updatedAt: serverTimestamp(),
   })
 }

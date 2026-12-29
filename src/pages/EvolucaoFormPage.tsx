@@ -1,9 +1,10 @@
 import * as React from "react"
-import { DownloadIcon, MoonStarIcon, PrinterIcon, SaveIcon } from "lucide-react"
-import { push, ref, serverTimestamp, update } from "firebase/database"
+import { FileDownIcon, PrinterIcon, SaveIcon } from "lucide-react"
+import { push, ref } from "firebase/database"
 import { toast } from "sonner"
 
 import { useAuth } from "@/contexts/AuthContext"
+import { createEvolucao } from "@/lib/evolucaoRepository"
 import { database } from "@/lib/firebase"
 import {
   createUploadingPhotoEntry,
@@ -21,16 +22,10 @@ import {
 } from "@/types/evolucao"
 
 import { EvolucaoFormFields } from "@/components/evolucao/EvolucaoFormFields"
+import { FormActions } from "@/components/evolucao/FormActions"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 function getTodayIsoDate(): string {
   const today = new Date()
@@ -189,13 +184,11 @@ export function EvolucaoFormPage() {
       }
       setIsSaving(true)
       try {
-        await update(ref(database, `evolucoes/${evolucaoId}`), {
-          ...data,
-          fotos: getPhotoUrls(),
-          createdBy: user?.uid ?? null,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        })
+        await createEvolucao(
+          { ...data, fotos: getPhotoUrls() },
+          user?.uid ?? null,
+          evolucaoId
+        )
         toast.success("Evolução salva com sucesso.")
       } catch {
         toast.error("Não foi possível salvar a evolução. Tente novamente.")
@@ -232,87 +225,37 @@ export function EvolucaoFormPage() {
   }
 
   return (
-    <div className="min-h-[calc(100svh-(--spacing(16)))] w-full bg-purple-100 px-4 py-8 sm:px-6 dark:bg-background">
-      <div className="mx-auto w-full max-w-3xl">
-        <Card className="border-purple-200/70 shadow-lg shadow-purple-900/5 dark:border-purple-900/40 dark:shadow-none">
-          <CardHeader className="border-b border-purple-200/60 bg-gradient-to-br from-purple-50 via-white to-purple-50 dark:border-purple-900/30 dark:from-purple-950/40 dark:via-card dark:to-purple-950/40">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-purple-600 text-white shadow-sm dark:bg-purple-500">
-                <MoonStarIcon className="size-5" />
-              </div>
-              <div>
-                <CardTitle className="text-xl font-semibold text-purple-950 dark:text-purple-100">
-                  Evolução Plantão Noturno
-                </CardTitle>
-                <CardDescription className="text-purple-700/70 dark:text-purple-300/70">
-                  Registre o acompanhamento clínico do paciente durante o
-                  plantão.
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-6">
-            <EvolucaoFormFields
-              form={form}
-              errors={errors}
-              onChange={updateField}
-              photos={photos}
-              onAddPhotos={addPhotos}
-              onRemovePhoto={removePhoto}
-              onRetryPhoto={retryPhoto}
-              photosDisabled={isSaving}
-            />
+    <div className="mx-auto w-full max-w-3xl px-3 py-3 sm:px-5 sm:py-6">
+      <h1 className="mb-3 text-base font-semibold">Nova evolução</h1>
+      <Card size="sm">
+        <CardContent>
+          <EvolucaoFormFields
+            form={form}
+            errors={errors}
+            onChange={updateField}
+            photos={photos}
+            onAddPhotos={addPhotos}
+            onRemovePhoto={removePhoto}
+            onRetryPhoto={retryPhoto}
+            photosDisabled={isSaving}
+          />
+        </CardContent>
+      </Card>
 
-            <div className="mt-8 flex flex-wrap justify-end gap-2 border-t border-purple-100 pt-6 dark:border-purple-900/30">
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button variant="outline" onClick={handlePrint} disabled={isPrinting} />
-                  }
-                >
-                  {isPrinting ? <Spinner /> : <PrinterIcon data-icon="inline-start" />}
-                  {isPrinting ? "Preparando..." : "Imprimir"}
-                </TooltipTrigger>
-                <TooltipContent>Imprimir a evolução</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="outline"
-                      onClick={handleDownload}
-                      disabled={isDownloading}
-                    />
-                  }
-                >
-                  {isDownloading ? (
-                    <Spinner />
-                  ) : (
-                    <DownloadIcon data-icon="inline-start" />
-                  )}
-                  {isDownloading ? "Gerando..." : "Baixar PDF"}
-                </TooltipTrigger>
-                <TooltipContent>Baixar o PDF da evolução</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      onClick={handleSave}
-                      disabled={isSaving}
-                      className="bg-purple-600 text-white hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-400"
-                    />
-                  }
-                >
-                  {isSaving ? <Spinner /> : <SaveIcon data-icon="inline-start" />}
-                  {isSaving ? "Salvando..." : "Salvar"}
-                </TooltipTrigger>
-                <TooltipContent>Salvar a evolução</TooltipContent>
-              </Tooltip>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <FormActions>
+        <Button variant="outline" size="lg" onClick={handlePrint} disabled={isPrinting} aria-label="Imprimir" title="Imprimir">
+          {isPrinting ? <Spinner /> : <PrinterIcon />}
+          <span className="hidden sm:inline">Imprimir</span>
+        </Button>
+        <Button variant="outline" size="lg" onClick={handleDownload} disabled={isDownloading} aria-label="Baixar PDF" title="Baixar PDF">
+          {isDownloading ? <Spinner /> : <FileDownIcon />}
+          <span className="hidden sm:inline">Baixar PDF</span>
+        </Button>
+        <Button size="lg" className="flex-1 sm:flex-none" onClick={handleSave} disabled={isSaving}>
+          {isSaving ? <Spinner /> : <SaveIcon data-icon="inline-start" />}
+          {isSaving ? "Salvando..." : "Salvar"}
+        </Button>
+      </FormActions>
     </div>
   )
 }
