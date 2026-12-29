@@ -14,7 +14,6 @@ import {
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
-import { usePagination } from "@/hooks/usePagination"
 import {
   EMPTY_FILTERS,
   filterAndSort,
@@ -30,7 +29,6 @@ import { downloadEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
 import { cn } from "@/lib/utils"
 import type { EvolucaoRecord } from "@/types/evolucao"
 
-import { Pager } from "@/components/Pager"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -97,7 +95,6 @@ export function AdminListPage() {
     () => filterAndSort(records ?? [], filters, sort),
     [records, filters, sort]
   )
-  const pagination = usePagination(filtered)
 
   const activeFilters = Object.entries(filters).filter(
     ([key, value]) => key !== "search" && value
@@ -105,12 +102,10 @@ export function AdminListPage() {
 
   function setFilter(key: keyof Filters, value: string) {
     setFilters((prev) => ({ ...prev, [key]: value }))
-    pagination.setPage(1)
   }
 
   function toggleSort(key: SortKey) {
     setSort((prev) => ({ key, dir: prev.key === key && prev.dir === "asc" ? "desc" : "asc" }))
-    pagination.setPage(1)
   }
 
   async function handleDelete(record: EvolucaoRecord) {
@@ -224,7 +219,7 @@ export function AdminListPage() {
             onChange={(e) => setFilter("search", e.target.value)}
           />
         </div>
-        <Button variant={showFilters ? "secondary" : "outline"} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+        <Button variant={showFilters ? "secondary" : "outline"} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filtros">
           <SlidersHorizontalIcon data-icon="inline-start" />
           <span className="hidden sm:inline">Filtros</span>
           {activeFilters > 0 && <span className="rounded bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span>}
@@ -247,7 +242,7 @@ export function AdminListPage() {
               <NativeSelectOption value="sem">Sem fotos</NativeSelectOption>
             </NativeSelect>
           )}
-          <Button variant="ghost" className="self-end" onClick={() => { setFilters(EMPTY_FILTERS); pagination.setPage(1) }}>
+          <Button variant="ghost" className="self-end" onClick={() => { setFilters(EMPTY_FILTERS) }}>
             <FilterXIcon data-icon="inline-start" />
             Limpar
           </Button>
@@ -256,7 +251,7 @@ export function AdminListPage() {
 
       {/* phones have no column headers to tap */}
       <div className="flex gap-2 lg:hidden">
-        <NativeSelect className="flex-1" aria-label="Ordenar por" value={sort.key} onChange={(e) => { setSort({ ...sort, key: e.target.value as SortKey }); pagination.setPage(1) }}>
+        <NativeSelect className="flex-1" aria-label="Ordenar por" value={sort.key} onChange={(e) => { setSort({ ...sort, key: e.target.value as SortKey }) }}>
           {COLUMNS.map((key) => (
             <NativeSelectOption key={key} value={key}>Ordenar: {SORT_OPTIONS[key]}</NativeSelectOption>
           ))}
@@ -277,16 +272,22 @@ export function AdminListPage() {
       ) : (
         <>
           <ul className="divide-y rounded-lg border bg-card lg:hidden">
-            {pagination.pageItems.map((record) => (
-              <li key={record.id} className="flex items-center gap-1 py-2 pr-1 pl-3">
-                <Link to={`/admin/${record.id}`} className="min-w-0 flex-1">
+            {filtered.map((record) => (
+              <li key={record.id} className="flex items-center gap-1 py-2 pr-1 pl-2">
+                <Link to={`/admin/${record.id}`} className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <time dateTime={record.data} className="w-12 shrink-0 border-r pr-2 text-center tabular-nums">
+                    <span className="block text-sm font-semibold text-foreground">{formatDisplayDate(record.data).slice(0, 5)}</span>
+                    <span className="block text-xs text-muted-foreground">{record.data?.slice(0, 4)}</span>
+                  </time>
+                  <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-foreground">{formatName(record.paciente)}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {formatDisplayDate(record.data)} · {record.medicoResponsavel}
+                    {record.medicoResponsavel}
                     {record.fotos?.length ? (
                       <> · <ImageIcon className="inline size-3" /> {record.fotos.length}</>
                     ) : null}
                   </p>
+                  </div>
                 </Link>
                 {actions(record)}
               </li>
@@ -309,7 +310,7 @@ export function AdminListPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pagination.pageItems.map((record) => (
+                {filtered.map((record) => (
                   <TableRow key={record.id}>
                     <TableCell className="tabular-nums">{formatDisplayDate(record.data)}</TableCell>
                     <TableCell className="font-medium whitespace-normal">{formatName(record.paciente)}</TableCell>
@@ -326,7 +327,6 @@ export function AdminListPage() {
             </Table>
           </div>
 
-          <Pager {...pagination} onPage={pagination.setPage} />
         </>
       )}
     </div>

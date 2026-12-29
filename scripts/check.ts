@@ -1,6 +1,7 @@
 // Run with: pnpm check
 import assert from "node:assert/strict"
 
+import { doctorKey, normalizeDoctorName } from "../src/lib/doctorName.ts"
 import { EMPTY_FILTERS, filterAndSort } from "../src/lib/evolucaoFilters.ts"
 import { formatName } from "../src/lib/formatName.ts"
 import type { EvolucaoRecord } from "../src/types/evolucao.ts"
@@ -26,4 +27,11 @@ assert.equal(ids({ from: "2026-02-01" }), "b")
 assert.equal(ids({ to: "2026-02-01" }), "a")
 assert.equal(ids({ fotos: "com" }), "b")
 assert.equal(ids({ medicoResponsavel: "zzz" }), "")
+assert.equal(normalizeDoctorName(" dr  Juan Perez "), "Dr. Juan Perez")
+assert.equal(normalizeDoctorName("DRA.Alba"), "Dra. Alba")
+assert.equal(normalizeDoctorName("Drauzio Varella"), null)
+assert.equal(normalizeDoctorName("Dr."), null)
+assert.equal(doctorKey("Dr. João  Silva "), doctorKey("joao silva"))
+assert.notEqual(doctorKey("Dr. Ana Lima"), doctorKey("Dr. Ana Lins"))
+
 console.log("check: ok")

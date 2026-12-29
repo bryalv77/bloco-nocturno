@@ -1,4 +1,4 @@
-import { jsPDF } from "jspdf"
+import type { jsPDF } from "jspdf"
 
 import { formatName } from "@/lib/formatName"
 import { fetchHospitalLogo } from "@/lib/hospitalLogo"
@@ -429,6 +429,8 @@ class PdfCursor {
 export async function buildEvolucaoPdf(
   data: EvolucaoFormData
 ): Promise<jsPDF> {
+  // loaded on demand: it is large and only needed when a PDF is made
+  const { jsPDF } = await import("jspdf")
   const doc = new jsPDF({ unit: "mm", format: "a4" })
 
   const fonts = await loadInterFonts()
@@ -440,7 +442,7 @@ export async function buildEvolucaoPdf(
   }
 
   const cursor = new PdfCursor(doc)
-  cursor.logo = await fetchHospitalLogo().catch(() => "")
+  if (data.comLogo) cursor.logo = await fetchHospitalLogo().catch(() => "")
   cursor.drawPageFrame()
   cursor.drawFooter()
 

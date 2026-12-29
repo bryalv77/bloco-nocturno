@@ -22,6 +22,7 @@ import {
 } from "@/types/evolucao"
 
 import { EvolucaoFormFields } from "@/components/evolucao/EvolucaoFormFields"
+import { HospitalLogoButton } from "@/components/evolucao/HospitalLogoButton"
 import { FormActions } from "@/components/evolucao/FormActions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -226,7 +227,10 @@ export function EvolucaoFormPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-3 py-3 sm:px-5 sm:py-6">
-      <h1 className="text-base font-semibold max-sm:sr-only sm:mb-3">Nova evolução</h1>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h1 className="text-base font-semibold">Nova evolução</h1>
+        <HospitalLogoButton enabled={!!form.comLogo} onChange={(value) => updateField("comLogo", value)} />
+      </div>
       <Card size="sm" className="max-sm:bg-transparent max-sm:py-0 max-sm:shadow-none max-sm:ring-0">
         <CardContent className="max-sm:px-0">
           <EvolucaoFormFields

@@ -8,7 +8,6 @@ import { LoginPage } from "@/pages/LoginPage"
 import { AdminListPage } from "@/pages/AdminListPage"
 import { AdminEditPage } from "@/pages/AdminEditPage"
 import { DoctoresAdminPage } from "@/pages/DoctoresAdminPage"
-import { SettingsPage } from "@/pages/SettingsPage"
 
 function App() {
   return (
@@ -22,7 +21,6 @@ function App() {
             <Route path="/admin" element={<AdminListPage />} />
             <Route path="/admin/:id" element={<AdminEditPage />} />
             <Route path="/admin/doctores" element={<DoctoresAdminPage />} />
-            <Route path="/admin/ajustes" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

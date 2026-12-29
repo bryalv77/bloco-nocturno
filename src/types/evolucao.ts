@@ -10,6 +10,8 @@ export interface EvolucaoFormData {
   conduta: string
   observacoes: string
   fotos: string[]
+  /** Print the hospital logo on this report. */
+  comLogo?: boolean
 }
 
 export interface EvolucaoRecord extends EvolucaoFormData {

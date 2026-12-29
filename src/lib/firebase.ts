@@ -21,7 +21,7 @@ export const database = getDatabase(firebaseApp)
 export const storage = getStorage(firebaseApp)
 
 // Local testing against fake data: VITE_EMULATORS=1 pnpm dev
-if (import.meta.env.DEV && import.meta.env.VITE_EMULATORS) {
+if ((import.meta.env.DEV && import.meta.env.VITE_EMULATORS) || import.meta.env.MODE === "emulator") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true })
   connectDatabaseEmulator(database, "127.0.0.1", 9000)
   connectStorageEmulator(storage, "127.0.0.1", 9199)

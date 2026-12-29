@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { BackButton } from "@/components/BackButton"
+import { HospitalLogoButton } from "@/components/evolucao/HospitalLogoButton"
 import { FormActions } from "@/components/evolucao/FormActions"
 import { Card, CardContent } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
@@ -85,6 +86,7 @@ export function AdminEditPage() {
         conduta: record.conduta,
         observacoes: record.observacoes,
         fotos: record.fotos ?? [],
+        comLogo: record.comLogo ?? false,
       })
       const initial: PhotoEntry[] = (record.fotos ?? []).map((url) => ({
         id: generateEntryId(),
@@ -348,7 +350,8 @@ export function AdminEditPage() {
     <div className="mx-auto w-full max-w-3xl px-3 py-3 sm:px-5 sm:py-6">
       <div className="mb-3 flex items-center gap-2">
         <BackButton />
-        <h1 className="text-base font-semibold">Editar evolução</h1>
+        <h1 className="flex-1 text-base font-semibold">Editar evolução</h1>
+        <HospitalLogoButton enabled={!!form.comLogo} onChange={(value) => updateField("comLogo", value)} />
       </div>
       <Card size="sm" className="max-sm:bg-transparent max-sm:py-0 max-sm:shadow-none max-sm:ring-0">
         <CardContent className="max-sm:px-0">

@@ -7,6 +7,7 @@ import {
   type Unsubscribe,
 } from "firebase/database"
 
+import { doctorKey, normalizeDoctorName } from "@/lib/doctorName"
 import { database } from "@/lib/firebase"
 
 const DOCTORES_PATH = "doctores"
@@ -76,6 +77,21 @@ export async function fetchDoctores(): Promise<DoctorEntry[]> {
   return normalizeDoctors(snapshot.val())
 }
 
+/** Returns the name to store, or throws if it lacks a title or is taken. */
+async function checkDoctorName(name: string, ownKey?: string): Promise<string> {
+  const normalized = normalizeDoctorName(name)
+  if (!normalized) {
+    throw new Error('Comece com "Dr." ou "Dra." seguido do nome.')
+  }
+  const taken = (await fetchDoctores()).find(
+    (d) => d.key !== ownKey && doctorKey(d.name) === doctorKey(normalized)
+  )
+  if (taken) {
+    throw new Error(`Já existe: ${taken.name}.`)
+  }
+  return normalized
+}
+
 function saveDoctor(key: string, name: string, notes: string) {
   return update(ref(database), {
     [`${DOCTORES_PATH}/${key}`]: name,
@@ -84,17 +100,13 @@ function saveDoctor(key: string, name: string, notes: string) {
 }
 
 export async function addDoctor(name: string, notes = ""): Promise<DoctorEntry> {
-  const trimmed = name.trim()
-  if (!trimmed) {
-    throw new Error("Informe o nome do médico.")
-  }
-
+  const checked = await checkDoctorName(name)
   const newRef = push(doctoresRef())
   if (!newRef.key) {
     throw new Error("Falha ao gerar identificador do médico.")
   }
-  await saveDoctor(newRef.key, trimmed, notes)
-  return { key: newRef.key, name: trimmed }
+  await saveDoctor(newRef.key, checked, notes)
+  return { key: newRef.key, name: checked }
 }
 
 export async function updateDoctor(
@@ -102,11 +114,7 @@ export async function updateDoctor(
   name: string,
   notes: string
 ): Promise<void> {
-  const trimmed = name.trim()
-  if (!trimmed) {
-    throw new Error("Informe o nome do médico.")
-  }
-  await saveDoctor(key, trimmed, notes)
+  await saveDoctor(key, await checkDoctorName(name, key), notes)
 }
 
 export async function deleteDoctor(key: string): Promise<void> {

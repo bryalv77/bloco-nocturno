@@ -3,7 +3,6 @@ import {
   FilePlus2Icon,
   LogOutIcon,
   MoonStarIcon,
-  SettingsIcon,
   StethoscopeIcon,
 } from "lucide-react"
 import { Link, NavLink, useNavigate } from "react-router-dom"
@@ -18,7 +17,6 @@ const LINKS = [
   { to: "/", label: "Nova", icon: FilePlus2Icon },
   { to: "/admin", label: "Registros", icon: ClipboardListIcon },
   { to: "/admin/doctores", label: "Médicos", icon: StethoscopeIcon },
-  { to: "/admin/ajustes", label: "Ajustes", icon: SettingsIcon },
 ]
 
 export function AppHeader() {
@@ -33,11 +31,10 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-5">
-      <Link to="/" className="flex min-w-0 items-center gap-2 font-medium text-foreground">
+      <Link to="/" aria-label="Início" className="flex min-w-0 items-center gap-2 font-medium text-foreground">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <MoonStarIcon className="size-3.5" />
         </span>
-        <span className="hidden truncate text-sm md:inline">Evolução Plantão Noturno</span>
       </Link>
       <nav className="flex items-center gap-0.5">
         {user && isAdmin &&

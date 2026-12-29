@@ -3,6 +3,7 @@ import { PlusIcon, StethoscopeIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { addDoctor, type DoctorEntry } from "@/lib/doctoresRepository"
+import { doctorKey } from "@/lib/doctorName"
 
 import {
   Combobox,
@@ -31,10 +32,6 @@ function stripAddPrefix(item: string): string {
   return item.startsWith(ADD_PREFIX) ? item.slice(ADD_PREFIX.length) : item
 }
 
-function normalizeName(name: string): string {
-  return name.trim().toLowerCase()
-}
-
 export function DoctorCombobox({
   id,
   value,
@@ -46,10 +43,8 @@ export function DoctorCombobox({
   "aria-invalid": ariaInvalid,
 }: DoctorComboboxProps) {
   const trimmedValue = value.trim()
-  const hasExactMatch = doctors.some(
-    (doctor) => normalizeName(doctor.name) === normalizeName(trimmedValue)
-  )
-  const canAdd = trimmedValue.length > 0 && !hasExactMatch
+  const match = doctors.find((doctor) => doctorKey(doctor.name) === doctorKey(trimmedValue))
+  const canAdd = doctorKey(trimmedValue).length > 0 && !match
 
   const items = React.useMemo(() => {
     const names = doctors.map((doctor) => doctor.name)
@@ -59,7 +54,7 @@ export function DoctorCombobox({
   const itemToString = React.useCallback((item: string) => stripAddPrefix(item), [])
 
   function noteFor(name: string): string | undefined {
-    const doctor = doctors.find((d) => normalizeName(d.name) === normalizeName(name))
+    const doctor = doctors.find((d) => doctorKey(d.name) === doctorKey(name))
     return doctor && notes?.[doctor.key]
   }
 
@@ -108,6 +103,10 @@ export function DoctorCombobox({
         id={id}
         placeholder={placeholder}
         aria-invalid={ariaInvalid}
+        // a typed variant of a listed doctor becomes the listed spelling
+        onBlur={() => {
+          if (match && match.name !== value) onChange(match.name)
+        }}
         className={cn("w-full", className)}
       />
       <ComboboxContent>

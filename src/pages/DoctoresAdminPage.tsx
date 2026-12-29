@@ -3,7 +3,6 @@ import { Pencil, PlusIcon, SearchIcon, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
-import { usePagination } from "@/hooks/usePagination"
 import { fold } from "@/lib/evolucaoFilters"
 import {
   addDoctor,
@@ -34,7 +33,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { BackButton } from "@/components/BackButton"
-import { Pager } from "@/components/Pager"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import {
@@ -369,7 +367,6 @@ export function DoctoresAdminPage() {
   const filtered = doctors
     .filter((doctor) => fold(`${doctor.name} ${notes?.[doctor.key] ?? ""}`).includes(fold(search)))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-  const pagination = usePagination(filtered)
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 py-3 sm:px-5 sm:py-5">
@@ -388,7 +385,6 @@ export function DoctoresAdminPage() {
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
-            pagination.setPage(1)
           }}
         />
       </div>
@@ -404,7 +400,7 @@ export function DoctoresAdminPage() {
       ) : (
         <>
           <ul className="divide-y rounded-lg border bg-card">
-            {pagination.pageItems.map((doctor) => (
+            {filtered.map((doctor) => (
               <li key={doctor.key} className="flex items-center gap-1 py-2 pr-1 pl-3">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium break-words">{doctor.name}</p>
@@ -419,7 +415,6 @@ export function DoctoresAdminPage() {
               </li>
             ))}
           </ul>
-          <Pager {...pagination} onPage={pagination.setPage} />
         </>
       )}
     </div>
