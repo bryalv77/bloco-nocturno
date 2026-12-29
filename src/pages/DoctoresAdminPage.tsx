@@ -1,16 +1,14 @@
 import * as React from "react"
-import { Pencil, PlusIcon, SearchIcon, Trash2 } from "lucide-react"
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, UserIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
+import { deleteDoctor, type DoctorEntry } from "@/lib/doctoresRepository"
 import { fold } from "@/lib/evolucaoFilters"
-import {
-  addDoctor,
-  deleteDoctor,
-  updateDoctor,
-  type DoctorEntry,
-} from "@/lib/doctoresRepository"
+import { cn } from "@/lib/utils"
 
+import { DoctorFormDialog } from "@/components/DoctorFormDialog"
+import { FAB_CLASS } from "@/components/fab"
 import { Tip } from "@/components/Tip"
 import {
   AlertDialog,
@@ -24,281 +22,43 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import { FAB_CLASS } from "@/components/fab"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import {
-  Field,
-  FieldContent,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
-function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
-  const [open, setOpen] = React.useState(false)
-  const [name, setName] = React.useState("")
-  const [notes, setNotes] = React.useState("")
-  const [error, setError] = React.useState("")
-  const [isSaving, setIsSaving] = React.useState(false)
+const COLUMNS = [
+  { key: "name", label: "Nome", sortable: true },
+  { key: "genero", label: "Gênero", sortable: true },
+  { key: "hospital", label: "Hospital", sortable: true },
+  { key: "createdAt", label: "Criado em", sortable: true },
+  { key: "updatedAt", label: "Atualizado em", sortable: true },
+  { key: "notes", label: "Notas", sortable: false },
+] as const
 
-  function reset() {
-    setName("")
-    setNotes("")
-    setError("")
-    setIsSaving(false)
-  }
+type SortKey = "name" | "genero" | "hospital" | "createdAt" | "updatedAt"
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed) {
-      setError("Informe o nome do médico.")
-      return
-    }
-    setIsSaving(true)
-    setError("")
-    try {
-      await addDoctor(trimmed, notes)
-      toast.success("Médico adicionado.")
-      onAdded?.()
-      reset()
-      setOpen(false)
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Não foi possível adicionar o médico."
-      setError(message)
-    } finally {
-      setIsSaving(false)
-    }
-  }
+const GENDERS = { f: "Feminino", m: "Masculino", "": "—" }
 
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (!next) reset()
-      }}
-    >
-      <Tip label="Adicionar médico">
-        <DialogTrigger
-          render={<Button size="icon" className={FAB_CLASS} aria-label="Adicionar médico" />}
-        >
-          <PlusIcon />
-        </DialogTrigger>
-      </Tip>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Adicionar médico</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <FieldGroup className="max-sm:**:data-[slot=input]:h-11">
-            <Field data-invalid={!!error}>
-              <FieldLabel htmlFor="new-doctor-name">Nome</FieldLabel>
-              <FieldContent>
-                <Input
-                  id="new-doctor-name"
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.target.value)
-                    if (error) setError("")
-                  }}
-                  autoFocus
-                />
-                <FieldError>{error}</FieldError>
-              </FieldContent>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="new-doctor-notes">Notas</FieldLabel>
-              <Textarea
-                id="new-doctor-notes"
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Informações ou observações (opcional)"
-                className="max-h-60"
-              />
-            </Field>
-          </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <DialogClose render={<Button type="button" variant="outline" />} />
-                }
-              >
-                Cancelar
-              </TooltipTrigger>
-              <TooltipContent>Fechar sem adicionar</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger render={<Button type="submit" disabled={isSaving} />}>
-                {isSaving && <Spinner />}
-                {isSaving ? "Salvando..." : "Adicionar"}
-              </TooltipTrigger>
-              <TooltipContent>Salvar novo médico</TooltipContent>
-            </Tooltip>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
+function formatTimestamp(timestamp: number): string {
+  return timestamp ? new Date(timestamp).toLocaleDateString("pt-BR") : "—"
 }
 
-function EditDoctorDialog({
-  doctor,
-  savedNotes,
-  onUpdated,
-  children,
-}: {
-  doctor: DoctorEntry
-  savedNotes: string | null
-  onUpdated?: () => void
-  children: React.ReactNode
-}) {
-  const [open, setOpen] = React.useState(false)
-  const [name, setName] = React.useState(doctor.name)
-  const [notes, setNotes] = React.useState("")
-  const [error, setError] = React.useState("")
-  const [isSaving, setIsSaving] = React.useState(false)
-
-  React.useEffect(() => {
-    if (open) {
-      setName(doctor.name)
-      setNotes(savedNotes ?? "")
-      setError("")
-    }
-  }, [open, doctor.name, savedNotes])
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed) {
-      setError("Informe o nome do médico.")
-      return
-    }
-    if (trimmed === doctor.name && notes.trim() === savedNotes) {
-      setOpen(false)
-      return
-    }
-    setIsSaving(true)
-    setError("")
-    try {
-      await updateDoctor(doctor.key, trimmed, notes)
-      toast.success("Médico atualizado.")
-      onUpdated?.()
-      setOpen(false)
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Não foi possível atualizar o médico."
-      setError(message)
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {/* the row and the pencil both open the editor */}
-      <Tip label="Editar médico">
-        <DialogTrigger
-          render={<button type="button" className="min-w-0 flex-1 cursor-pointer rounded py-1 text-left focus-visible:outline-2 focus-visible:outline-ring" />}
-        >
-          {children}
-        </DialogTrigger>
-      </Tip>
-      <Tip label="Editar médico">
-        <DialogTrigger render={<Button size="icon-sm" aria-label="Editar" />}>
-          <Pencil />
-        </DialogTrigger>
-      </Tip>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Editar médico</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <FieldGroup className="max-sm:**:data-[slot=input]:h-11">
-            <Field data-invalid={!!error}>
-              <FieldLabel htmlFor={`edit-doctor-${doctor.key}`}>Nome</FieldLabel>
-              <FieldContent>
-                <Input
-                  id={`edit-doctor-${doctor.key}`}
-                  value={name}
-                  onChange={(event) => {
-                    setName(event.target.value)
-                    if (error) setError("")
-                  }}
-                  autoFocus
-                />
-                <FieldError>{error}</FieldError>
-              </FieldContent>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`edit-doctor-notes-${doctor.key}`}>Notas</FieldLabel>
-              <Textarea
-                id={`edit-doctor-notes-${doctor.key}`}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder="Informações ou observações (opcional)"
-                className="max-h-60"
-              />
-            </Field>
-          </FieldGroup>
-          <DialogFooter className="mt-6">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <DialogClose render={<Button type="button" variant="outline" />} />
-                }
-              >
-                Cancelar
-              </TooltipTrigger>
-              <TooltipContent>Fechar sem salvar</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger render={<Button type="submit" disabled={isSaving || savedNotes === null} />}>
-                {isSaving ? "Salvando..." : "Salvar"}
-              </TooltipTrigger>
-              <TooltipContent>Salvar alterações do médico</TooltipContent>
-            </Tooltip>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
+function compare(a: DoctorEntry, b: DoctorEntry, key: SortKey): number {
+  if (key === "createdAt" || key === "updatedAt") return a[key] - b[key]
+  // sorting by name ignores the title, which is not part of it
+  const value = (d: DoctorEntry) => (key === "name" ? `${d.nome} ${d.sobrenome}` : d[key])
+  return value(a).localeCompare(value(b), "pt-BR")
 }
 
-function DeleteDoctorDialog({
-  doctor,
-  onDeleted,
-}: {
-  doctor: DoctorEntry
-  onDeleted?: () => void
-}) {
+function DeleteDoctorButton({ doctor }: { doctor: DoctorEntry }) {
   const [isDeleting, setIsDeleting] = React.useState(false)
 
   async function handleDelete() {
     setIsDeleting(true)
     try {
-      await deleteDoctor(doctor.key)
+      await deleteDoctor(doctor)
       toast.success("Médico excluído.")
-      onDeleted?.()
     } catch {
       toast.error("Não foi possível excluir o médico.")
     } finally {
@@ -308,54 +68,21 @@ function DeleteDoctorDialog({
 
   return (
     <AlertDialog>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <AlertDialogTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  disabled={isDeleting}
-                  aria-label="Excluir"
-                />
-              }
-            />
-          }
-        >
-          <Trash2 />
-        </TooltipTrigger>
-        <TooltipContent>Excluir médico</TooltipContent>
-      </Tooltip>
+      <Tip label="Excluir médico">
+        <AlertDialogTrigger render={<Button size="icon-sm" disabled={isDeleting} aria-label="Excluir" />}>
+          {isDeleting ? <Spinner /> : <Trash2Icon />}
+        </AlertDialogTrigger>
+      </Tip>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir médico?</AlertDialogTitle>
           <AlertDialogDescription>
-            Esta ação não pode ser desfeita. O médico{" "}
-            <strong>{doctor.name}</strong> será removido da lista. Registros
-            anteriores que usem este nome não serão alterados.
+            {doctor.name} sairá da lista. Os registros já salvos mantêm o nome.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Tooltip>
-            <TooltipTrigger render={<AlertDialogCancel />}>
-              Cancelar
-            </TooltipTrigger>
-            <TooltipContent>Fechar sem excluir</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <AlertDialogAction
-                  variant="destructive"
-                  onClick={handleDelete}
-                  disabled={isDeleting}
-                />
-              }
-            >
-              {isDeleting ? "Excluindo..." : "Excluir"}
-            </TooltipTrigger>
-            <TooltipContent>Confirmar exclusão do médico</TooltipContent>
-          </Tooltip>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={handleDelete}>Excluir</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -366,55 +93,94 @@ export function DoctoresAdminPage() {
   const doctors = useDoctores()
   const notes = useDoctorNotes()
   const [search, setSearch] = React.useState("")
+  const [sort, setSort] = React.useState<{ key: SortKey; dir: 1 | -1 }>({ key: "createdAt", dir: 1 })
+  // undefined: closed. null: new doctor.
+  const [editing, setEditing] = React.useState<DoctorEntry | null>()
 
   const filtered = doctors
-    .filter((doctor) => fold(`${doctor.name} ${notes?.[doctor.key] ?? ""}`).includes(fold(search)))
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    .filter((d) => fold(`${d.name} ${d.hospital} ${notes?.[d.key] ?? ""}`).includes(fold(search)))
+    .sort((a, b) => compare(a, b, sort.key) * sort.dir)
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 pt-3 pb-24 sm:px-5 sm:pt-5">
+    <div className="flex w-full flex-col gap-3 px-3 pt-3 pb-28 sm:px-5 sm:pt-5">
       <h1 className="sr-only">Médicos</h1>
-      <AddDoctorDialog />
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          className="pl-8"
-          placeholder="Buscar por nome ou notas..."
-          aria-label="Buscar médico"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-          }}
-        />
+        <Input type="search" className="pl-8" placeholder="Buscar por nome, hospital ou notas..." aria-label="Buscar médico" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       {notes === null ? (
         <div className="flex flex-col gap-2" aria-busy="true">
-          {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}
+          {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-10" />)}
         </div>
       ) : filtered.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
           {doctors.length === 0 ? "Nenhum médico cadastrado ainda." : "Nenhum médico encontrado."}
         </p>
       ) : (
-        <>
-          <ul className="divide-y rounded-lg border bg-card">
-            {filtered.map((doctor) => (
-              <li key={doctor.key} className="flex items-center gap-1.5 py-1 pr-2 pl-3">
-                <EditDoctorDialog doctor={doctor} savedNotes={notes[doctor.key] ?? ""}>
-                  <span className="block text-sm font-medium break-words">{doctor.name}</span>
-                  {notes[doctor.key] && (
-                    <span className="block line-clamp-3 text-sm break-words whitespace-pre-wrap">
-                      {notes[doctor.key]}
-                    </span>
-                  )}
-                </EditDoctorDialog>
-                <DeleteDoctorDialog doctor={doctor} />
-              </li>
-            ))}
-          </ul>
-        </>
+        <div className="rounded-lg border bg-card">
+          <Table className="[&_td]:py-1">
+            <TableHeader>
+              <TableRow>
+                {COLUMNS.map(({ key, label, sortable }) => (
+                  <TableHead key={key} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
+                    {sortable ? (
+                      <Tip label={`Ordenar por ${label}`}>
+                        <button type="button" onClick={() => setSort({ key: key as SortKey, dir: sort.key === key && sort.dir === 1 ? -1 : 1 })} className={cn("flex cursor-pointer items-center gap-1 rounded text-sm font-medium text-muted-foreground hover:text-foreground", sort.key === key && "text-foreground")}>
+                          {label}
+                          {sort.key !== key ? <ArrowUpDownIcon className="size-3 opacity-40" /> : sort.dir === 1 ? <ArrowUpIcon className="size-3" /> : <ArrowDownIcon className="size-3" />}
+                        </button>
+                      </Tip>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">{label}</span>
+                    )}
+                  </TableHead>
+                ))}
+                <TableHead className="text-right text-sm text-muted-foreground">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((doctor) => (
+                <TableRow key={doctor.key} className="cursor-pointer" onClick={() => setEditing(doctor)}>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground">
+                        {doctor.foto ? <img src={doctor.foto} alt="" className="size-full object-cover" /> : <UserIcon className="size-4" />}
+                      </span>
+                      <span className="font-medium">{doctor.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>{GENDERS[doctor.genero]}</TableCell>
+                  <TableCell>{doctor.hospital || "—"}</TableCell>
+                  <TableCell className="tabular-nums">{formatTimestamp(doctor.createdAt)}</TableCell>
+                  <TableCell className="tabular-nums">{formatTimestamp(doctor.updatedAt)}</TableCell>
+                  <TableCell className="max-w-64 truncate">{notes[doctor.key] || "—"}</TableCell>
+                  {/* portalled dialogs still bubble their clicks to the row */}
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    <div className="flex justify-end gap-1.5">
+                      <Tip label="Editar médico">
+                        <Button size="icon-sm" aria-label="Editar" onClick={() => setEditing(doctor)}>
+                          <PencilIcon />
+                        </Button>
+                      </Tip>
+                      <DeleteDoctorButton doctor={doctor} />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      <Tip label="Adicionar médico">
+        <Button size="icon" className={FAB_CLASS} aria-label="Adicionar médico" onClick={() => setEditing(null)}>
+          <PlusIcon />
+        </Button>
+      </Tip>
+
+      {editing !== undefined && notes !== null && (
+        <DoctorFormDialog doctor={editing} savedNotes={editing ? (notes[editing.key] ?? "") : ""} onClose={() => setEditing(undefined)} />
       )}
     </div>
   )

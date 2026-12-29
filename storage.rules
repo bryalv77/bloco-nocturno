@@ -3,6 +3,10 @@ rules_version = '2';
 // Storage can't read the Realtime Database, so keep this list in sync with /admins.
 service firebase.storage {
   match /b/{bucket}/o {
+    match /medicos/{allPaths=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid in ['F2QnIzqakQNIQysZlj20HI8GpwF3', 'r4JHsTplwIRlZlzCxH3x0d1ww872'];
+    }
     match /evolucoes/{allPaths=**} {
       allow read, write: if request.auth != null
         && request.auth.uid in ['F2QnIzqakQNIQysZlj20HI8GpwF3', 'r4JHsTplwIRlZlzCxH3x0d1ww872'];

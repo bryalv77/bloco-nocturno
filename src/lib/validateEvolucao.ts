@@ -1,6 +1,6 @@
 import type { EvolucaoFormData } from "@/types/evolucao"
 
-const REQUIRED_FIELDS: Array<keyof Omit<EvolucaoFormData, "fotos" | "comLogo">> = [
+const REQUIRED_FIELDS: Array<keyof Omit<EvolucaoFormData, "fotos" | "comLogo" | "medicoResponsavelId" | "plantonistaId">> = [
   "data",
   "paciente",
   "medicoResponsavel",

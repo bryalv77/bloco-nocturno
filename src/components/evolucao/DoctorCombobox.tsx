@@ -3,7 +3,7 @@ import { PlusIcon, StethoscopeIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { addDoctor, type DoctorEntry } from "@/lib/doctoresRepository"
-import { doctorKey } from "@/lib/doctorName"
+import { doctorFullName, doctorKey, parseDoctorName } from "@/lib/doctorName"
 
 import {
   Combobox,
@@ -70,7 +70,7 @@ export function DoctorCombobox({
       const newName = stripAddPrefix(next).trim()
       if (!newName) return
       setIsAdding(true)
-      addDoctor(newName)
+      addDoctor(parseDoctorName(newName))
         .then((entry) => {
           onChange(entry.name)
         })
@@ -113,7 +113,7 @@ export function DoctorCombobox({
         <ComboboxList>
           {(item: string) => {
             if (item.startsWith(ADD_PREFIX)) {
-              const newName = stripAddPrefix(item)
+              const newName = doctorFullName(parseDoctorName(stripAddPrefix(item)))
               return (
                 <ComboboxItem value={item}>
                   <PlusIcon className="size-4 text-muted-foreground" />

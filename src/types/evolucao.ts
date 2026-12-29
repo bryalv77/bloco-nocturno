@@ -5,6 +5,9 @@ export interface EvolucaoFormData {
   paciente: string
   medicoResponsavel: string
   plantonista: string
+  /** Doctor keys; the names above stay as text for reports and deleted doctors. */
+  medicoResponsavelId?: string | null
+  plantonistaId?: string | null
   cirurgia: string
   evolucao: string
   conduta: string

@@ -10,6 +10,8 @@ import {
   type Unsubscribe,
 } from "firebase/database"
 
+import { doctorKey } from "@/lib/doctorName"
+import { fetchDoctores } from "@/lib/doctoresRepository"
 import { database } from "@/lib/firebase"
 import { formatName } from "@/lib/formatName"
 import type { EvolucaoFormData, EvolucaoRecord } from "@/types/evolucao"
@@ -20,13 +22,28 @@ function evolucoesRef() {
   return ref(database, EVOLUCOES_PATH)
 }
 
+/** Links the typed names to listed doctors, and uses their listed spelling. */
+async function linkDoctors(data: EvolucaoFormData): Promise<EvolucaoFormData> {
+  const doctors = await fetchDoctores()
+  const find = (name: string) => doctors.find((d) => doctorKey(d.name) === doctorKey(name))
+  const medico = find(data.medicoResponsavel)
+  const plantonista = find(data.plantonista)
+  return {
+    ...data,
+    medicoResponsavel: medico?.name ?? data.medicoResponsavel.trim(),
+    medicoResponsavelId: medico?.key ?? null,
+    plantonista: plantonista?.name ?? data.plantonista.trim(),
+    plantonistaId: plantonista?.key ?? null,
+  }
+}
+
 export async function createEvolucao(
   data: EvolucaoFormData,
   createdBy: string | null,
   id = push(evolucoesRef()).key as string
 ): Promise<string> {
   await update(child(evolucoesRef(), id), {
-    ...data,
+    ...(await linkDoctors(data)),
     paciente: formatName(data.paciente),
     createdBy,
     createdAt: serverTimestamp(),
@@ -40,7 +57,7 @@ export async function updateEvolucao(
   data: EvolucaoFormData
 ): Promise<void> {
   await update(child(evolucoesRef(), id), {
-    ...data,
+    ...(await linkDoctors(data)),
     paciente: formatName(data.paciente),
     updatedAt: serverTimestamp(),
   })

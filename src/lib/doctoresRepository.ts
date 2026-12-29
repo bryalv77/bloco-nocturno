@@ -1,60 +1,65 @@
-import {
-  get,
-  onValue,
-  push,
-  ref,
-  update,
-  type Unsubscribe,
-} from "firebase/database"
+import { get, onValue, push, ref, update, type Unsubscribe } from "firebase/database"
+import { getDownloadURL, ref as storageRef, uploadBytes } from "firebase/storage"
 
-import { doctorKey, normalizeDoctorName } from "@/lib/doctorName"
-import { database } from "@/lib/firebase"
+import { compressImage } from "@/lib/compressImage"
+import { doctorFullName, doctorKey, parseDoctorName, type DoctorNameParts } from "@/lib/doctorName"
+import { deleteEvolucaoPhotoByUrl } from "@/lib/evolucaoPhotos"
+import { database, storage } from "@/lib/firebase"
+import { pushIdTime } from "@/lib/pushIdTime"
 
 const DOCTORES_PATH = "doctores"
-// Kept apart from DOCTORES_PATH so the public form never downloads the notes.
+// Kept apart from DOCTORES_PATH so doctor lists never download the notes.
 const NOTAS_PATH = "doctoresNotas"
 
-function doctoresRef() {
-  return ref(database, DOCTORES_PATH)
+/** What is stored under doctores/{key}. */
+export interface DoctorData extends DoctorNameParts {
+  hospital: string
+  foto: string
 }
 
-export interface DoctorEntry {
+export interface DoctorEntry extends DoctorData {
   key: string
+  /** Full name, as printed on reports. */
   name: string
+  createdAt: number
+  updatedAt: number
 }
 
+export function doctorData(input: Partial<DoctorData>): DoctorData {
+  const text = (value?: string) => (value ?? "").trim().replace(/\s+/g, " ")
+  return {
+    genero: input.genero ?? "",
+    nome: text(input.nome),
+    segundoNome: text(input.segundoNome),
+    sobrenome: text(input.sobrenome),
+    segundoSobrenome: text(input.segundoSobrenome),
+    hospital: text(input.hospital),
+    foto: input.foto ?? "",
+  }
+}
+
+function toEntry(key: string, value: unknown): DoctorEntry | null {
+  if (!value) return null
+  // old entries were a plain string
+  const stored = (typeof value === "string" ? parseDoctorName(value) : value) as Partial<DoctorEntry>
+  const data = doctorData(stored)
+  const name = doctorFullName(data)
+  if (!data.nome) return null
+  const createdAt = stored.createdAt ?? pushIdTime(key)
+  return { ...data, key, name, createdAt, updatedAt: stored.updatedAt ?? createdAt }
+}
+
+// Object.entries also covers the array RTDB returns for numeric keys
 function normalizeDoctors(value: unknown): DoctorEntry[] {
-  if (!value) return []
-
-  if (Array.isArray(value)) {
-    return value
-      .map((name, index) => {
-        if (typeof name !== "string") return null
-        const trimmed = name.trim()
-        if (!trimmed) return null
-        return { key: String(index), name: trimmed }
-      })
-      .filter((entry): entry is DoctorEntry => entry !== null)
-  }
-
-  if (typeof value === "object") {
-    return Object.entries(value as Record<string, unknown>)
-      .map(([key, name]) => {
-        if (typeof name !== "string") return null
-        const trimmed = name.trim()
-        if (!trimmed) return null
-        return { key, name: trimmed }
-      })
-      .filter((entry): entry is DoctorEntry => entry !== null)
-  }
-
-  return []
+  return Object.entries((value ?? {}) as Record<string, unknown>)
+    .map(([key, stored]) => toEntry(key, stored))
+    .filter((entry): entry is DoctorEntry => entry !== null)
 }
 
 export function subscribeDoctores(
   onChange: (doctors: DoctorEntry[]) => void
 ): Unsubscribe {
-  return onValue(doctoresRef(), (snapshot) => {
+  return onValue(ref(database, DOCTORES_PATH), (snapshot) => {
     onChange(normalizeDoctors(snapshot.val()))
   })
 }
@@ -73,53 +78,98 @@ export function subscribeDoctorNotes(
 }
 
 export async function fetchDoctores(): Promise<DoctorEntry[]> {
-  const snapshot = await get(doctoresRef())
+  const snapshot = await get(ref(database, DOCTORES_PATH))
   return normalizeDoctors(snapshot.val())
 }
 
-/** Returns the name to store, or throws if it lacks a title or is taken. */
-async function checkDoctorName(name: string, ownKey?: string): Promise<string> {
-  const normalized = normalizeDoctorName(name)
-  if (!normalized) {
-    throw new Error('Comece com "Dr." ou "Dra." seguido do nome.')
+async function uploadDoctorPhoto(key: string, file: File): Promise<string> {
+  const { blob } = await compressImage(file)
+  const fileRef = storageRef(storage, `medicos/${key}/${Date.now()}.jpg`)
+  await uploadBytes(fileRef, blob, { contentType: "image/jpeg" })
+  return getDownloadURL(fileRef)
+}
+
+function assertAvailable(doctors: DoctorEntry[], data: DoctorData, ownKey?: string) {
+  if (!data.nome) {
+    throw new Error("Informe o nome do médico.")
   }
-  const taken = (await fetchDoctores()).find(
-    (d) => d.key !== ownKey && doctorKey(d.name) === doctorKey(normalized)
-  )
+  const name = doctorFullName(data)
+  const taken = doctors.find((d) => d.key !== ownKey && doctorKey(d.name) === doctorKey(name))
   if (taken) {
     throw new Error(`Já existe: ${taken.name}.`)
   }
-  return normalized
 }
 
-function saveDoctor(key: string, name: string, notes: string) {
-  return update(ref(database), {
-    [`${DOCTORES_PATH}/${key}`]: name,
-    [`${NOTAS_PATH}/${key}`]: notes.trim() || null,
+/** The new name (and link) for every report that points at this doctor. */
+async function recordUpdates(key: string, previousName: string, name: string) {
+  const snapshot = await get(ref(database, "evolucoes"))
+  const updates: Record<string, string> = {}
+  snapshot.forEach((child) => {
+    for (const field of ["medicoResponsavel", "plantonista"]) {
+      const record = child.val()
+      const linked = record[`${field}Id`]
+      if (linked === key || (!linked && doctorKey(record[field] ?? "") === doctorKey(previousName))) {
+        updates[`evolucoes/${child.key}/${field}`] = name
+        updates[`evolucoes/${child.key}/${field}Id`] = key
+      }
+    }
   })
+  return updates
 }
 
-export async function addDoctor(name: string, notes = ""): Promise<DoctorEntry> {
-  const checked = await checkDoctorName(name)
-  const newRef = push(doctoresRef())
-  if (!newRef.key) {
+export async function addDoctor(
+  input: Partial<DoctorData>,
+  notes = "",
+  photo?: File
+): Promise<DoctorEntry> {
+  const data = doctorData(input)
+  assertAvailable(await fetchDoctores(), data)
+  const key = push(ref(database, DOCTORES_PATH)).key
+  if (!key) {
     throw new Error("Falha ao gerar identificador do médico.")
   }
-  await saveDoctor(newRef.key, checked, notes)
-  return { key: newRef.key, name: checked }
+  if (photo) data.foto = await uploadDoctorPhoto(key, photo)
+  const now = Date.now()
+  const stored = { ...data, createdAt: now, updatedAt: now }
+  await update(ref(database), {
+    [`${DOCTORES_PATH}/${key}`]: stored,
+    [`${NOTAS_PATH}/${key}`]: notes.trim() || null,
+  })
+  return { ...stored, key, name: doctorFullName(data) }
 }
 
 export async function updateDoctor(
   key: string,
-  name: string,
-  notes: string
+  input: Partial<DoctorData>,
+  notes: string,
+  photo?: File
 ): Promise<void> {
-  await saveDoctor(key, await checkDoctorName(name, key), notes)
+  const data = doctorData(input)
+  const doctors = await fetchDoctores()
+  assertAvailable(doctors, data, key)
+  const previous = doctors.find((d) => d.key === key)
+  if (!previous) {
+    throw new Error("Este médico não existe mais.")
+  }
+  if (photo) data.foto = await uploadDoctorPhoto(key, photo)
+  const name = doctorFullName(data)
+  await update(ref(database), {
+    ...(name !== previous.name && (await recordUpdates(key, previous.name, name))),
+    [`${DOCTORES_PATH}/${key}`]: { ...data, createdAt: previous.createdAt, updatedAt: Date.now() },
+    [`${NOTAS_PATH}/${key}`]: notes.trim() || null,
+  })
+  if (previous.foto && previous.foto !== data.foto) {
+    await deleteEvolucaoPhotoByUrl(previous.foto).catch(() => undefined)
+  }
 }
 
-export async function deleteDoctor(key: string): Promise<void> {
+/** Reports keep the doctor's name as text, so deleting never blanks them. */
+export async function deleteDoctor(doctor: DoctorEntry): Promise<void> {
   await update(ref(database), {
-    [`${DOCTORES_PATH}/${key}`]: null,
-    [`${NOTAS_PATH}/${key}`]: null,
+    [`${DOCTORES_PATH}/${doctor.key}`]: null,
+    [`${NOTAS_PATH}/${doctor.key}`]: null,
   })
+  if (doctor.foto) {
+    await deleteEvolucaoPhotoByUrl(doctor.foto).catch(() => undefined)
+  }
 }
