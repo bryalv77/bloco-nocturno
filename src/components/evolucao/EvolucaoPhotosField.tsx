@@ -88,12 +88,8 @@ export function EvolucaoPhotosField({
 
   return (
     <Field>
-      <FieldLabel>Fotos do informe</FieldLabel>
+      <FieldLabel>Fotos ({entries.length}/{maxPhotos})</FieldLabel>
       <FieldContent>
-        <p className="text-xs text-muted-foreground">
-          Até {maxPhotos} fotos. A seleção será revisada antes de adicionar.
-        </p>
-
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {entries.map((entry) => (
             <PhotoThumbnail
@@ -120,9 +116,6 @@ export function EvolucaoPhotosField({
               <UploadIcon className="size-5" />
               <span className="text-xs font-medium">
                 Adicionar
-              </span>
-              <span className="text-[10px] text-muted-foreground">
-                {remaining} restante{remaining === 1 ? "" : "s"}
               </span>
             </button>
           )}

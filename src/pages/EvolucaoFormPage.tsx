@@ -226,9 +226,9 @@ export function EvolucaoFormPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-3 py-3 sm:px-5 sm:py-6">
-      <h1 className="mb-3 text-base font-semibold">Nova evolução</h1>
-      <Card size="sm">
-        <CardContent>
+      <h1 className="text-base font-semibold max-sm:sr-only sm:mb-3">Nova evolução</h1>
+      <Card size="sm" className="max-sm:bg-transparent max-sm:py-0 max-sm:shadow-none max-sm:ring-0">
+        <CardContent className="max-sm:px-0">
           <EvolucaoFormFields
             form={form}
             errors={errors}

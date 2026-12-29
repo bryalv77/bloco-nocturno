@@ -350,8 +350,8 @@ export function AdminEditPage() {
         <BackButton />
         <h1 className="text-base font-semibold">Editar evolução</h1>
       </div>
-      <Card size="sm">
-        <CardContent>
+      <Card size="sm" className="max-sm:bg-transparent max-sm:py-0 max-sm:shadow-none max-sm:ring-0">
+        <CardContent className="max-sm:px-0">
           <EvolucaoFormFields
             form={form}
             errors={errors}

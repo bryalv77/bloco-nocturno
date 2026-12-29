@@ -75,8 +75,19 @@ export function EvolucaoFormFields({
   const doctors = useDoctores()
   const notes = useDoctorNotes()
 
+  // Save is pinned to the bottom, so the missing field may be off screen.
+  const formRef = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const invalid = formRef.current?.querySelector('[data-invalid="true"]')
+    invalid?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [errors])
+
   return (
-    <FieldGroup>
+    <FieldGroup
+      ref={formRef}
+      // 44px touch targets on phones
+      className="gap-4 max-sm:**:data-[slot=input]:h-11 max-sm:**:data-[slot=input-group]:h-11 max-sm:**:data-[slot=field]:gap-1.5 sm:gap-5"
+    >
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         <Field data-invalid={!!errors.data}>
           <FieldLabel htmlFor="data">Data</FieldLabel>
@@ -92,7 +103,7 @@ export function EvolucaoFormFields({
                           id="data"
                           variant="outline"
                           className={cn(
-                            "w-full justify-start text-left font-normal",
+                            "w-full justify-start text-left font-normal max-sm:h-11 max-sm:text-base",
                             !form.data && "text-muted-foreground"
                           )}
                         >
@@ -137,7 +148,6 @@ export function EvolucaoFormFields({
               onChange={(event) => onChange("paciente", event.target.value)}
               onBlur={() => onChange("paciente", formatName(form.paciente))}
               autoCapitalize="words"
-              placeholder="Nome completo do paciente"
             />
             <FieldError>{errors.paciente}</FieldError>
           </FieldContent>
@@ -154,7 +164,7 @@ export function EvolucaoFormFields({
               onChange={(value) => onChange("medicoResponsavel", value)}
               doctors={doctors}
               notes={notes}
-              placeholder="Selecione ou digite um nome"
+              placeholder="Buscar ou digitar"
               aria-invalid={!!errors.medicoResponsavel}
             />
             <FieldError>{errors.medicoResponsavel}</FieldError>
@@ -169,7 +179,7 @@ export function EvolucaoFormFields({
               value={form.plantonista}
               onChange={(value) => onChange("plantonista", value)}
               doctors={doctors}
-              placeholder="Selecione ou digite um nome"
+              placeholder="Buscar ou digitar"
               aria-invalid={!!errors.plantonista}
             />
             <FieldError>{errors.plantonista}</FieldError>
@@ -183,7 +193,6 @@ export function EvolucaoFormFields({
               id="cirurgia"
               value={form.cirurgia}
               onChange={(event) => onChange("cirurgia", event.target.value)}
-              placeholder="Procedimento(s) realizado(s)"
             />
           </FieldContent>
         </Field>
@@ -197,7 +206,6 @@ export function EvolucaoFormFields({
             rows={4}
             value={form.evolucao}
             onChange={(event) => onChange("evolucao", event.target.value)}
-            placeholder="Descreva o estado clínico do paciente durante o plantão"
           />
           <FieldError>{errors.evolucao}</FieldError>
         </FieldContent>
@@ -208,10 +216,10 @@ export function EvolucaoFormFields({
         <FieldContent>
           <Textarea
             id="conduta"
-            rows={3}
+            rows={2}
             value={form.conduta}
             onChange={(event) => onChange("conduta", event.target.value)}
-            placeholder={"Uma conduta por linha, ex.:\nManter analgesia conforme prescrição."}
+            placeholder="Uma por linha"
           />
         </FieldContent>
       </Field>

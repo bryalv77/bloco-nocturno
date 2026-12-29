@@ -28,7 +28,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -107,12 +106,9 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Adicionar médico</DialogTitle>
-          <DialogDescription>
-            Cadastre um novo médico para utilizar nos formulários de evolução.
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <FieldGroup>
+          <FieldGroup className="max-sm:**:data-[slot=input]:h-11">
             <Field data-invalid={!!error}>
               <FieldLabel htmlFor="new-doctor-name">Nome</FieldLabel>
               <FieldContent>
@@ -123,7 +119,6 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
                     setName(event.target.value)
                     if (error) setError("")
                   }}
-                  placeholder="Dr(a). Nome completo"
                   autoFocus
                 />
                 <FieldError>{error}</FieldError>
@@ -234,12 +229,9 @@ function EditDoctorDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Editar médico</DialogTitle>
-          <DialogDescription>
-            Atualize o nome e as notas do médico selecionado.
-          </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <FieldGroup>
+          <FieldGroup className="max-sm:**:data-[slot=input]:h-11">
             <Field data-invalid={!!error}>
               <FieldLabel htmlFor={`edit-doctor-${doctor.key}`}>Nome</FieldLabel>
               <FieldContent>

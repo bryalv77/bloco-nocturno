@@ -57,7 +57,8 @@ export function AppHeader() {
               }
             >
               <Icon />
-              <span className="hidden sm:inline">{label}</span>
+              {/* "Nova" keeps its label on phones; the other icons are clear enough */}
+              <span className={cn(to !== "/" && "hidden sm:inline")}>{label}</span>
             </NavLink>
           ))}
         <ThemeToggle />

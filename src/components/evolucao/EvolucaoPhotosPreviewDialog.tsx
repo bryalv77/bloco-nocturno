@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -47,10 +46,6 @@ export function EvolucaoPhotosPreviewDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Confirmar fotos</DialogTitle>
-          <DialogDescription>
-            Revise as fotos selecionadas antes de adicionar. Use a lixeira para
-            remover as que não devem ser enviadas.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[50vh] overflow-y-auto pr-1">
