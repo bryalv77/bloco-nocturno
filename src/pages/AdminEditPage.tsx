@@ -317,7 +317,7 @@ export function AdminEditPage() {
           deleteEvolucaoPhotoByUrl(url).catch(() => undefined)
         )
       )
-      toast.success("Registro excluído.")
+      toast.error("Registro excluído.", { icon: <Trash2Icon className="size-4" /> })
       navigate("/admin", { replace: true })
     } catch {
       toast.error("Não foi possível excluir o registro.")

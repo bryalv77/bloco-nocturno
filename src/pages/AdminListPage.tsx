@@ -121,7 +121,7 @@ export function AdminListPage() {
       await Promise.all(
         (record.fotos ?? []).map((url) => deleteEvolucaoPhotoByUrl(url).catch(() => undefined))
       )
-      toast.success("Registro excluído.", { id: toastId })
+      toast.error("Registro excluído.", { id: toastId, icon: <Trash2Icon className="size-4" /> })
     } catch {
       toast.error("Não foi possível excluir o registro.", { id: toastId })
     } finally {

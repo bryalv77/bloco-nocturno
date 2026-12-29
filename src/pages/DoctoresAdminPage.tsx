@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, UserIcon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, FilterXIcon, PencilIcon, PlusIcon, SearchIcon, SlidersHorizontalIcon, Trash2Icon, UserIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -39,6 +40,20 @@ const COLUMNS = [
 type SortKey = "name" | "genero" | "hospital" | "createdAt" | "updatedAt"
 
 const GENDERS = { f: "Feminino", m: "Masculino", "": "—" }
+
+const EMPTY_FILTERS = { genero: "", hospital: "", from: "", to: "" }
+
+/** Local calendar day, comparable with the value of a date input. */
+const isoDay = (timestamp: number) => new Date(timestamp).toLocaleDateString("sv-SE")
+
+function filterField(label: string, control: React.ReactNode) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
+      {label}
+      {control}
+    </label>
+  )
+}
 
 function formatTimestamp(timestamp: number): string {
   return timestamp ? new Date(timestamp).toLocaleDateString("pt-BR") : "—"
@@ -58,7 +73,7 @@ function DeleteDoctorButton({ doctor }: { doctor: DoctorEntry }) {
     setIsDeleting(true)
     try {
       await deleteDoctor(doctor)
-      toast.success("Médico excluído.")
+      toast.error("Médico excluído.", { icon: <Trash2Icon className="size-4" /> })
     } catch {
       toast.error("Não foi possível excluir o médico.")
     } finally {
@@ -93,21 +108,116 @@ export function DoctoresAdminPage() {
   const doctors = useDoctores()
   const notes = useDoctorNotes()
   const [search, setSearch] = React.useState("")
-  const [sort, setSort] = React.useState<{ key: SortKey; dir: 1 | -1 }>({ key: "createdAt", dir: 1 })
+  const [filters, setFilters] = React.useState(EMPTY_FILTERS)
+  const [sort, setSort] = React.useState<{ key: SortKey; dir: 1 | -1 }>({ key: "createdAt", dir: -1 })
+  const [showFilters, setShowFilters] = React.useState(false)
+  const [showSearch, setShowSearch] = React.useState(false)
   // undefined: closed. null: new doctor.
   const [editing, setEditing] = React.useState<DoctorEntry | null>()
 
   const filtered = doctors
-    .filter((d) => fold(`${d.name} ${d.hospital} ${notes?.[d.key] ?? ""}`).includes(fold(search)))
+    .filter(
+      (d) =>
+        fold(`${d.name} ${d.hospital} ${notes?.[d.key] ?? ""}`).includes(fold(search)) &&
+        (!filters.genero || (d.genero || "sem") === filters.genero) &&
+        (!filters.hospital || d.hospital === filters.hospital) &&
+        (!filters.from || isoDay(d.createdAt) >= filters.from) &&
+        (!filters.to || isoDay(d.createdAt) <= filters.to)
+    )
     .sort((a, b) => compare(a, b, sort.key) * sort.dir)
+
+  const activeFilters = Object.values(filters).filter(Boolean).length
+  const hospitals = [...new Set(doctors.map((d) => d.hospital).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"))
+  const setFilter = (key: keyof typeof EMPTY_FILTERS, value: string) => setFilters((prev) => ({ ...prev, [key]: value }))
+  const direction = sort.dir === 1 ? "Crescente" : "Decrescente"
 
   return (
     <div className="flex w-full flex-col gap-3 px-3 pt-3 pb-28 sm:px-5 sm:pt-5">
-      <h1 className="sr-only">Médicos</h1>
-      <div className="relative">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input type="search" className="pl-8" placeholder="Buscar por nome, hospital ou notas..." aria-label="Buscar médico" value={search} onChange={(e) => setSearch(e.target.value)} />
+      <div className="flex items-center gap-2">
+        {showSearch ? (
+          <Input
+            // not type="search": its own clear cross would sit next to the close button
+            inputMode="search"
+            enterKeyHint="search"
+            className="min-w-0 flex-1"
+            placeholder="Buscar por nome, hospital ou notas..."
+            aria-label="Buscar médico"
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        ) : (
+          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Médicos</h1>
+        )}
+        {filtered.length !== doctors.length && (
+          <span className="shrink-0 text-sm text-muted-foreground">{filtered.length} de {doctors.length}</span>
+        )}
+        <Tip label={showSearch ? "Fechar busca" : "Buscar"}>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={showSearch ? "Fechar busca" : "Buscar"}
+            aria-expanded={showSearch}
+            onClick={() => {
+              // closing clears it, so no hidden search keeps filtering the list
+              if (showSearch) setSearch("")
+              setShowSearch(!showSearch)
+            }}
+          >
+            {showSearch ? <XIcon /> : <SearchIcon />}
+          </Button>
+        </Tip>
+        <Tip label="Filtros e ordem">
+          <Button variant={showFilters ? "secondary" : "outline"} size="icon" className="relative" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filtros">
+            <SlidersHorizontalIcon />
+            {activeFilters > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span>}
+          </Button>
+        </Tip>
       </div>
+
+      {showFilters && (
+        <div className="grid grid-cols-2 gap-2 rounded-lg border bg-card p-3 md:grid-cols-4">
+          {/* phones show few column headers */}
+          <div className="col-span-full flex gap-2 lg:hidden">
+            <NativeSelect className="flex-1" aria-label="Ordenar por" value={sort.key} onChange={(e) => setSort({ ...sort, key: e.target.value as SortKey })}>
+              {COLUMNS.filter((c) => c.sortable).map(({ key, label }) => (
+                <NativeSelectOption key={key} value={key}>Ordenar: {label}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Tip label={direction}>
+              <Button variant="outline" size="icon" onClick={() => setSort({ ...sort, dir: sort.dir === 1 ? -1 : 1 })} aria-label={direction}>
+                {sort.dir === 1 ? <ArrowUpIcon /> : <ArrowDownIcon />}
+              </Button>
+            </Tip>
+          </div>
+          {filterField("Criado de", <Input type="date" value={filters.from} onChange={(e) => setFilter("from", e.target.value)} />)}
+          {filterField("Criado até", <Input type="date" value={filters.to} onChange={(e) => setFilter("to", e.target.value)} />)}
+          {filterField(
+            "Gênero",
+            <NativeSelect className="w-full" value={filters.genero} onChange={(e) => setFilter("genero", e.target.value)}>
+              <NativeSelectOption value="">Todos</NativeSelectOption>
+              <NativeSelectOption value="f">Feminino</NativeSelectOption>
+              <NativeSelectOption value="m">Masculino</NativeSelectOption>
+              <NativeSelectOption value="sem">Não informado</NativeSelectOption>
+            </NativeSelect>
+          )}
+          {filterField(
+            "Hospital",
+            <NativeSelect className="w-full" value={filters.hospital} onChange={(e) => setFilter("hospital", e.target.value)}>
+              <NativeSelectOption value="">Todos</NativeSelectOption>
+              {hospitals.map((name) => (
+                <NativeSelectOption key={name} value={name}>{name}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+          <Tip label="Limpar filtros">
+            <Button variant="ghost" className="self-end" onClick={() => setFilters(EMPTY_FILTERS)}>
+              <FilterXIcon data-icon="inline-start" />
+              Limpar
+            </Button>
+          </Tip>
+        </div>
+      )}
 
       {notes === null ? (
         <div className="flex flex-col gap-2" aria-busy="true">
