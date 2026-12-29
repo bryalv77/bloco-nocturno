@@ -13,7 +13,8 @@ import { Spinner } from "@/components/ui/spinner"
 
 type Share = Awaited<ReturnType<typeof getShare>>
 
-export function ShareDialog({ id }: { id: string }) {
+/** "row": the small solid button of a table row. */
+export function ShareDialog({ id, row }: { id: string; row?: boolean }) {
   const [open, setOpen] = React.useState(false)
   // undefined while loading
   const [share, setShare] = React.useState<Share>()
@@ -55,7 +56,7 @@ export function ShareDialog({ id }: { id: string }) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <Tip label="Compartilhar link">
-        <DialogTrigger render={<Button variant="outline" size="icon" aria-label="Compartilhar link" />}>
+        <DialogTrigger render={<Button variant={row ? "default" : "outline"} size={row ? "icon-sm" : "icon"} aria-label="Compartilhar link" />}>
           <Share2Icon />
         </DialogTrigger>
       </Tip>

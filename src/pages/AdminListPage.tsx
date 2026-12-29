@@ -29,6 +29,7 @@ import { formatName } from "@/lib/formatName"
 import { downloadEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/Tip"
+import { ShareDialog } from "@/components/ShareDialog"
 import { FAB_CLASS } from "@/components/fab"
 import type { EvolucaoRecord } from "@/types/evolucao"
 
@@ -155,6 +156,7 @@ export function AdminListPage() {
             {generatingId === record.id ? <Spinner /> : <FileDownIcon />}
           </Button>
         </Tip>
+        <ShareDialog id={record.id} row />
         <AlertDialog>
           <Tip label="Excluir evolução">
             <AlertDialogTrigger
