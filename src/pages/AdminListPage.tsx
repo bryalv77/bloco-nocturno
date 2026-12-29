@@ -144,21 +144,21 @@ export function AdminListPage() {
 
   function actions(record: EvolucaoRecord) {
     return (
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-1.5">
         <Tip label="Editar evolução">
-          <Button size="icon-lg" nativeButton={false} render={<Link to={`/admin/${record.id}`} />} aria-label="Editar">
+          <Button size="icon-sm" nativeButton={false} render={<Link to={`/admin/${record.id}`} />} aria-label="Editar">
             <PencilIcon />
           </Button>
         </Tip>
         <Tip label="Baixar PDF">
-          <Button size="icon-lg" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF">
+          <Button size="icon-sm" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF">
             {generatingId === record.id ? <Spinner /> : <FileDownIcon />}
           </Button>
         </Tip>
         <AlertDialog>
           <Tip label="Excluir evolução">
             <AlertDialogTrigger
-              render={<Button size="icon-lg" disabled={deletingId === record.id} aria-label="Excluir" />}
+              render={<Button size="icon-sm" disabled={deletingId === record.id} aria-label="Excluir" />}
             >
               {deletingId === record.id ? <Spinner /> : <Trash2Icon />}
             </AlertDialogTrigger>
@@ -307,7 +307,7 @@ export function AdminListPage() {
         </p>
       ) : (
           <div className="rounded-lg border bg-card">
-            <Table>
+            <Table className="[&_td]:py-1">
               <TableHeader>
                 <TableRow>
                   {COLUMNS.map((key) => (

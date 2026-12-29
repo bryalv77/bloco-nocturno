@@ -224,7 +224,7 @@ function EditDoctorDialog({
         </DialogTrigger>
       </Tip>
       <Tip label="Editar médico">
-        <DialogTrigger render={<Button size="icon-lg" aria-label="Editar" />}>
+        <DialogTrigger render={<Button size="icon-sm" aria-label="Editar" />}>
           <Pencil />
         </DialogTrigger>
       </Tip>
@@ -314,7 +314,7 @@ function DeleteDoctorDialog({
             <AlertDialogTrigger
               render={
                 <Button
-                  size="icon-lg"
+                  size="icon-sm"
                   disabled={isDeleting}
                   aria-label="Excluir"
                 />
@@ -401,7 +401,7 @@ export function DoctoresAdminPage() {
         <>
           <ul className="divide-y rounded-lg border bg-card">
             {filtered.map((doctor) => (
-              <li key={doctor.key} className="flex items-center gap-2 py-2 pr-2 pl-3">
+              <li key={doctor.key} className="flex items-center gap-1.5 py-1 pr-2 pl-3">
                 <EditDoctorDialog doctor={doctor} savedNotes={notes[doctor.key] ?? ""}>
                   <span className="block text-sm font-medium break-words">{doctor.name}</span>
                   {notes[doctor.key] && (
