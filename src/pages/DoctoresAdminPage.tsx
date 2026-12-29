@@ -1,5 +1,5 @@
 import * as React from "react"
-import { PlusIcon, SearchIcon, Trash2 } from "lucide-react"
+import { Pencil, PlusIcon, SearchIcon, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
@@ -34,7 +34,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { FAB_CLASS } from "@/components/fab"
-import { BackButton } from "@/components/BackButton"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import {
@@ -216,12 +215,17 @@ function EditDoctorDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {/* the whole row, except the delete button, opens the editor */}
+      {/* the row and the pencil both open the editor */}
       <Tip label="Editar médico">
         <DialogTrigger
           render={<button type="button" className="min-w-0 flex-1 cursor-pointer rounded py-1 text-left focus-visible:outline-2 focus-visible:outline-ring" />}
         >
           {children}
+        </DialogTrigger>
+      </Tip>
+      <Tip label="Editar médico">
+        <DialogTrigger render={<Button size="icon-lg" aria-label="Editar" />}>
+          <Pencil />
         </DialogTrigger>
       </Tip>
       <DialogContent>
@@ -311,7 +315,6 @@ function DeleteDoctorDialog({
               render={
                 <Button
                   size="icon-lg"
-                  className="bg-red-600 text-white hover:bg-red-700"
                   disabled={isDeleting}
                   aria-label="Excluir"
                 />
@@ -370,11 +373,8 @@ export function DoctoresAdminPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 pt-3 pb-24 sm:px-5 sm:pt-5">
-      <div className="flex items-center gap-2">
-        <BackButton />
-        <h1 className="flex-1 text-base font-semibold">Médicos</h1>
-        <AddDoctorDialog />
-      </div>
+      <h1 className="sr-only">Médicos</h1>
+      <AddDoctorDialog />
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -401,7 +401,7 @@ export function DoctoresAdminPage() {
         <>
           <ul className="divide-y rounded-lg border bg-card">
             {filtered.map((doctor) => (
-              <li key={doctor.key} className="flex items-center gap-1 py-2 pr-1 pl-3">
+              <li key={doctor.key} className="flex items-center gap-2 py-2 pr-2 pl-3">
                 <EditDoctorDialog doctor={doctor} savedNotes={notes[doctor.key] ?? ""}>
                   <span className="block text-base font-medium break-words">{doctor.name}</span>
                   {notes[doctor.key] && (

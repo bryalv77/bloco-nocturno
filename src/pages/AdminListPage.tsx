@@ -5,6 +5,7 @@ import {
   ArrowUpDownIcon,
   FileDownIcon,
   FilterXIcon,
+  PencilIcon,
   PlusIcon,
   SearchIcon,
   SlidersHorizontalIcon,
@@ -144,6 +145,11 @@ export function AdminListPage() {
   function actions(record: EvolucaoRecord) {
     return (
       <div className="flex justify-end gap-2">
+        <Tip label="Editar evolução">
+          <Button size="icon-lg" nativeButton={false} render={<Link to={`/admin/${record.id}`} />} aria-label="Editar">
+            <PencilIcon />
+          </Button>
+        </Tip>
         <Tip label="Baixar PDF">
           <Button size="icon-lg" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF">
             {generatingId === record.id ? <Spinner /> : <FileDownIcon />}
@@ -152,7 +158,7 @@ export function AdminListPage() {
         <AlertDialog>
           <Tip label="Excluir evolução">
             <AlertDialogTrigger
-              render={<Button size="icon-lg" className="bg-red-600 text-white hover:bg-red-700" disabled={deletingId === record.id} aria-label="Excluir" />}
+              render={<Button size="icon-lg" disabled={deletingId === record.id} aria-label="Excluir" />}
             >
               {deletingId === record.id ? <Spinner /> : <Trash2Icon />}
             </AlertDialogTrigger>
