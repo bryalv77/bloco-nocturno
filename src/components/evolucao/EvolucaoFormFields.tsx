@@ -89,7 +89,7 @@ export function EvolucaoFormFields({
       className="gap-4 max-sm:**:data-[slot=input]:h-11 max-sm:**:data-[slot=input-group]:h-11 max-sm:**:data-[slot=field]:gap-1.5 sm:gap-5"
     >
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-        <Field data-invalid={!!errors.data}>
+        <Field data-invalid={!!errors.data} className="col-span-2">
           <FieldLabel htmlFor="data">Data</FieldLabel>
           <FieldContent>
             <Popover>
@@ -186,7 +186,7 @@ export function EvolucaoFormFields({
           </FieldContent>
         </Field>
 
-        <Field>
+        <Field className="col-span-2">
           <FieldLabel htmlFor="cirurgia">Cirurgia</FieldLabel>
           <FieldContent>
             <Input
