@@ -1,11 +1,14 @@
 import * as React from "react"
 import { FileDownIcon, PrinterIcon, SaveIcon } from "lucide-react"
 import { push, ref } from "firebase/database"
+import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
 import { useAuth } from "@/contexts/AuthContext"
 import { createEvolucao } from "@/lib/evolucaoRepository"
 import { database } from "@/lib/firebase"
+import { formatName } from "@/lib/formatName"
+import { savedToast } from "@/lib/savedToast"
 import {
   createUploadingPhotoEntry,
   deleteEvolucaoPhotoByUrl,
@@ -39,6 +42,7 @@ function getTodayIsoDate(): string {
 
 export function EvolucaoFormPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [evolucaoId] = React.useState(
     () => push(ref(database, "evolucoes")).key as string
   )
@@ -191,7 +195,8 @@ export function EvolucaoFormPage() {
           user?.uid ?? null,
           evolucaoId
         )
-        toast.success("Evolução salva com sucesso.")
+        savedToast("Evolução salva.", { ...data, paciente: formatName(data.paciente), fotos: getPhotoUrls() })
+        navigate("/admin")
       } catch {
         toast.error("Não foi possível salvar a evolução. Tente novamente.")
       } finally {

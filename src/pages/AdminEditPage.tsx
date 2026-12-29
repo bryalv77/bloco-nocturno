@@ -17,6 +17,7 @@ import {
 } from "@/lib/evolucaoPhotos"
 import { formatName } from "@/lib/formatName"
 import { downloadEvolucaoPdf, printEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
+import { savedToast } from "@/lib/savedToast"
 import { validateEvolucao } from "@/lib/validateEvolucao"
 import {
   MAX_EVOLUCAO_PHOTOS,
@@ -266,7 +267,7 @@ export function AdminEditPage() {
         )
         await Promise.all(removedUrls.map(deleteEvolucaoPhotoByUrl))
 
-        toast.success("Evolução atualizada com sucesso.")
+        savedToast("Evolução atualizada.", { ...data, paciente: formatName(data.paciente), fotos: finalUrls })
       } catch {
         toast.error("Não foi possível salvar as alterações.")
       } finally {
