@@ -30,32 +30,30 @@ export function AppHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b bg-background/85 px-3 backdrop-blur sm:px-5">
-      <Link to="/" aria-label="Início" className="flex min-w-0 items-center gap-2 font-medium text-foreground">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-1 border-b bg-background/85 px-2 backdrop-blur sm:px-5">
+      <Link to="/" aria-label="Início" className="hidden items-center sm:flex">
         <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
           <MoonStarIcon className="size-3.5" />
         </span>
       </Link>
-      <nav className="flex items-center gap-0.5">
+      <nav className="flex flex-1 items-center gap-0.5 sm:justify-end">
         {user && isAdmin &&
           LINKS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === "/" || to === "/admin"}
-              aria-label={label}
-              title={label}
               className={({ isActive }) =>
                 cn(
                   buttonVariants({ variant: "ghost", size: "sm" }),
-                  "h-9 min-w-9 gap-1.5 text-muted-foreground",
+                  // icon over label on phones, so all of them fit in 320px
+                  "h-12 flex-1 flex-col gap-0.5 px-1 text-xs text-muted-foreground sm:h-9 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-sm",
                   isActive && "bg-muted text-foreground"
                 )
               }
             >
               <Icon />
-              {/* "Nova" keeps its label on phones; the other icons are clear enough */}
-              <span className={cn(to !== "/" && "hidden sm:inline")}>{label}</span>
+              <span>{label}</span>
             </NavLink>
           ))}
         <ThemeToggle />

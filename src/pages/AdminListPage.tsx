@@ -5,7 +5,6 @@ import {
   ArrowUpDownIcon,
   FileDownIcon,
   FilterXIcon,
-  ImageIcon,
   PencilIcon,
   PlusIcon,
   SearchIcon,
@@ -205,7 +204,7 @@ export function AdminListPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-3 px-3 pt-3 pb-24 sm:px-5 sm:pt-5">
+    <div className="flex w-full flex-col gap-3 px-3 pt-3 pb-28 sm:px-5 sm:pt-5">
       <div className="flex items-center gap-2">
         {showSearch ? (
           <Input
@@ -287,31 +286,7 @@ export function AdminListPage() {
           {records.length === 0 ? "Nenhuma evolução registrada ainda." : "Nenhum registro encontrado com esses filtros."}
         </p>
       ) : (
-        <>
-          <ul className="divide-y rounded-lg border bg-card lg:hidden">
-            {filtered.map((record) => (
-              <li key={record.id} className="flex items-center gap-1 py-2 pr-1 pl-2">
-                <Link to={`/admin/${record.id}`} className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <time dateTime={record.data} className="w-12 shrink-0 border-r pr-2 text-center tabular-nums">
-                    <span className="block text-sm font-semibold text-foreground">{formatDisplayDate(record.data).slice(0, 5)}</span>
-                    <span className="block text-xs text-muted-foreground">{record.data?.slice(0, 4)}</span>
-                  </time>
-                  <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-foreground">{formatName(record.paciente)}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {record.medicoResponsavel}
-                    {record.fotos?.length ? (
-                      <> · <ImageIcon className="inline size-3" /> {record.fotos.length}</>
-                    ) : null}
-                  </p>
-                  </div>
-                </Link>
-                {actions(record)}
-              </li>
-            ))}
-          </ul>
-
-          <div className="hidden rounded-lg border bg-card lg:block">
+          <div className="rounded-lg border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -330,9 +305,9 @@ export function AdminListPage() {
                 {filtered.map((record) => (
                   <TableRow key={record.id}>
                     <TableCell className="tabular-nums">{formatDisplayDate(record.data)}</TableCell>
-                    <TableCell className="font-medium whitespace-normal">{formatName(record.paciente)}</TableCell>
-                    <TableCell className="whitespace-normal">{record.medicoResponsavel}</TableCell>
-                    <TableCell className="whitespace-normal">{record.plantonista}</TableCell>
+                    <TableCell className="font-medium lg:whitespace-normal">{formatName(record.paciente)}</TableCell>
+                    <TableCell className="lg:whitespace-normal">{record.medicoResponsavel}</TableCell>
+                    <TableCell className="lg:whitespace-normal">{record.plantonista}</TableCell>
                     <TableCell className="max-w-64 truncate">{record.cirurgia || "—"}</TableCell>
                     <TableCell className="tabular-nums">{record.fotos?.length ?? 0}</TableCell>
                     <TableCell className="tabular-nums">{formatTimestamp(record.createdAt)}</TableCell>
@@ -344,7 +319,6 @@ export function AdminListPage() {
             </Table>
           </div>
 
-        </>
       )}
 
       <Button size="icon" className={FAB_CLASS} nativeButton={false} render={<Link to="/" />} aria-label="Nova evolução" title="Nova evolução">
