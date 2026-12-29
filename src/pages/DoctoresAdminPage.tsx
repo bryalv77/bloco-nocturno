@@ -403,9 +403,9 @@ export function DoctoresAdminPage() {
             {filtered.map((doctor) => (
               <li key={doctor.key} className="flex items-center gap-2 py-2 pr-2 pl-3">
                 <EditDoctorDialog doctor={doctor} savedNotes={notes[doctor.key] ?? ""}>
-                  <span className="block text-base font-medium break-words">{doctor.name}</span>
+                  <span className="block text-sm font-medium break-words">{doctor.name}</span>
                   {notes[doctor.key] && (
-                    <span className="block line-clamp-3 text-base break-words whitespace-pre-wrap">
+                    <span className="block line-clamp-3 text-sm break-words whitespace-pre-wrap">
                       {notes[doctor.key]}
                     </span>
                   )}

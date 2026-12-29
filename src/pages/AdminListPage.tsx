@@ -307,7 +307,7 @@ export function AdminListPage() {
         </p>
       ) : (
           <div className="rounded-lg border bg-card">
-            <Table className="text-base">
+            <Table>
               <TableHeader>
                 <TableRow>
                   {COLUMNS.map((key) => (
