@@ -287,18 +287,18 @@ export function AdminListPage() {
         </p>
       ) : (
           <div className="rounded-lg border bg-card">
-            <Table>
+            <Table className="text-base">
               <TableHeader>
                 <TableRow>
                   {COLUMNS.map((key) => (
                     <TableHead key={key} aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-                      <button type="button" onClick={() => toggleSort(key)} className={cn("flex cursor-pointer items-center gap-1 rounded text-xs font-medium text-muted-foreground hover:text-foreground", sort.key === key && "text-foreground")}>
+                      <button type="button" onClick={() => toggleSort(key)} className={cn("flex cursor-pointer items-center gap-1 rounded text-sm font-medium text-muted-foreground hover:text-foreground", sort.key === key && "text-foreground")}>
                         {SORT_OPTIONS[key]}
                         {sort.key !== key ? <ArrowUpDownIcon className="size-3 opacity-40" /> : sort.dir === "asc" ? <ArrowUpIcon className="size-3" /> : <ArrowDownIcon className="size-3" />}
                       </button>
                     </TableHead>
                   ))}
-                  <TableHead className="text-right text-xs text-muted-foreground">Ações</TableHead>
+                  <TableHead className="text-right text-sm text-muted-foreground">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

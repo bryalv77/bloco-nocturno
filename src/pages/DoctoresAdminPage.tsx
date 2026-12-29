@@ -402,9 +402,9 @@ export function DoctoresAdminPage() {
             {filtered.map((doctor) => (
               <li key={doctor.key} className="flex items-center gap-1 py-2 pr-1 pl-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium break-words">{doctor.name}</p>
+                  <p className="text-base font-medium break-words">{doctor.name}</p>
                   {notes[doctor.key] && (
-                    <p className="line-clamp-3 text-xs break-words whitespace-pre-wrap text-muted-foreground">
+                    <p className="line-clamp-3 text-base break-words whitespace-pre-wrap">
                       {notes[doctor.key]}
                     </p>
                   )}

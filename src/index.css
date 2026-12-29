@@ -22,7 +22,7 @@
   --heading: "Inter Variable", system-ui, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  font: 15px/145% var(--sans);
+  font: 16px/145% var(--sans);
   letter-spacing: -0.006em;
   color-scheme: light dark;
   color: var(--text);
@@ -33,7 +33,7 @@
   -moz-osx-font-smoothing: grayscale;
 
   @media (max-width: 1024px) {
-    font-size: 16px;
+    font-size: 17.5px;
   }
 
   --background: oklch(1 0 0);
