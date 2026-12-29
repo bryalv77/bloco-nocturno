@@ -3,11 +3,11 @@ import { Pencil, Trash2 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 
-import { useDoctores } from "@/hooks/useDoctores"
+import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
 import {
   addDoctor,
   deleteDoctor,
-  updateDoctorName,
+  updateDoctor,
   type DoctorEntry,
 } from "@/lib/doctoresRepository"
 
@@ -50,16 +50,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState("")
+  const [notes, setNotes] = React.useState("")
   const [error, setError] = React.useState("")
   const [isSaving, setIsSaving] = React.useState(false)
 
   function reset() {
     setName("")
+    setNotes("")
     setError("")
     setIsSaving(false)
   }
@@ -74,7 +77,7 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
     setIsSaving(true)
     setError("")
     try {
-      await addDoctor(trimmed)
+      await addDoctor(trimmed, notes)
       toast.success("Médico adicionado.")
       onAdded?.()
       reset()
@@ -129,6 +132,16 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
                 <FieldError>{error}</FieldError>
               </FieldContent>
             </Field>
+            <Field>
+              <FieldLabel htmlFor="new-doctor-notes">Notas</FieldLabel>
+              <Textarea
+                id="new-doctor-notes"
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Informações ou observações (opcional)"
+                className="max-h-60"
+              />
+            </Field>
           </FieldGroup>
           <DialogFooter className="mt-6">
             <Tooltip>
@@ -156,22 +169,26 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
 
 function EditDoctorDialog({
   doctor,
+  savedNotes,
   onUpdated,
 }: {
   doctor: DoctorEntry
+  savedNotes: string | null
   onUpdated?: () => void
 }) {
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState(doctor.name)
+  const [notes, setNotes] = React.useState("")
   const [error, setError] = React.useState("")
   const [isSaving, setIsSaving] = React.useState(false)
 
   React.useEffect(() => {
     if (open) {
       setName(doctor.name)
+      setNotes(savedNotes ?? "")
       setError("")
     }
-  }, [open, doctor.name])
+  }, [open, doctor.name, savedNotes])
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -180,14 +197,14 @@ function EditDoctorDialog({
       setError("Informe o nome do médico.")
       return
     }
-    if (trimmed === doctor.name) {
+    if (trimmed === doctor.name && notes.trim() === savedNotes) {
       setOpen(false)
       return
     }
     setIsSaving(true)
     setError("")
     try {
-      await updateDoctorName(doctor.key, trimmed)
+      await updateDoctor(doctor.key, trimmed, notes)
       toast.success("Médico atualizado.")
       onUpdated?.()
       setOpen(false)
@@ -220,7 +237,7 @@ function EditDoctorDialog({
         <DialogHeader>
           <DialogTitle>Editar médico</DialogTitle>
           <DialogDescription>
-            Atualize o nome do médico selecionado.
+            Atualize o nome e as notas do médico selecionado.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
@@ -240,6 +257,16 @@ function EditDoctorDialog({
                 <FieldError>{error}</FieldError>
               </FieldContent>
             </Field>
+            <Field>
+              <FieldLabel htmlFor={`edit-doctor-notes-${doctor.key}`}>Notas</FieldLabel>
+              <Textarea
+                id={`edit-doctor-notes-${doctor.key}`}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder="Informações ou observações (opcional)"
+                className="max-h-60"
+              />
+            </Field>
           </FieldGroup>
           <DialogFooter className="mt-6">
             <Tooltip>
@@ -253,7 +280,7 @@ function EditDoctorDialog({
               <TooltipContent>Fechar sem salvar</TooltipContent>
             </Tooltip>
             <Tooltip>
-              <TooltipTrigger render={<Button type="submit" disabled={isSaving} />}>
+              <TooltipTrigger render={<Button type="submit" disabled={isSaving || savedNotes === null} />}>
                 {isSaving ? "Salvando..." : "Salvar"}
               </TooltipTrigger>
               <TooltipContent>Salvar alterações do médico</TooltipContent>
@@ -346,6 +373,7 @@ function DeleteDoctorDialog({
 
 export function DoctoresAdminPage() {
   const doctors = useDoctores()
+  const notes = useDoctorNotes()
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -388,10 +416,20 @@ export function DoctoresAdminPage() {
               <TableBody>
                 {doctors.map((doctor) => (
                   <TableRow key={doctor.key}>
-                    <TableCell>{doctor.name}</TableCell>
+                    <TableCell className="whitespace-normal">
+                      {doctor.name}
+                      {notes?.[doctor.key] && (
+                        <p className="text-sm break-words whitespace-pre-wrap text-muted-foreground">
+                          {notes[doctor.key]}
+                        </p>
+                      )}
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1.5">
-                        <EditDoctorDialog doctor={doctor} />
+                        <EditDoctorDialog
+                          doctor={doctor}
+                          savedNotes={notes && (notes[doctor.key] ?? "")}
+                        />
                         <DeleteDoctorDialog doctor={doctor} />
                       </div>
                     </TableCell>

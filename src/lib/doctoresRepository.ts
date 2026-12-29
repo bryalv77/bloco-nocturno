@@ -3,21 +3,18 @@ import {
   onValue,
   push,
   ref,
-  remove,
-  set,
+  update,
   type Unsubscribe,
 } from "firebase/database"
 
 import { database } from "@/lib/firebase"
 
 const DOCTORES_PATH = "doctores"
+// Kept apart from DOCTORES_PATH so the public form never downloads the notes.
+const NOTAS_PATH = "doctoresNotas"
 
 function doctoresRef() {
   return ref(database, DOCTORES_PATH)
-}
-
-function doctorRef(key: string) {
-  return ref(database, `${DOCTORES_PATH}/${key}`)
 }
 
 export interface DoctorEntry {
@@ -61,36 +58,60 @@ export function subscribeDoctores(
   })
 }
 
+export function subscribeDoctorNotes(
+  onChange: (notes: Record<string, string>) => void
+): Unsubscribe {
+  return onValue(ref(database, NOTAS_PATH), (snapshot) => {
+    const notes: Record<string, string> = {}
+    // forEach, because RTDB turns numeric keys into arrays in val()
+    snapshot.forEach((child) => {
+      notes[child.key] = String(child.val())
+    })
+    onChange(notes)
+  })
+}
+
 export async function fetchDoctores(): Promise<DoctorEntry[]> {
   const snapshot = await get(doctoresRef())
   return normalizeDoctors(snapshot.val())
 }
 
-export async function addDoctor(name: string): Promise<DoctorEntry> {
+function saveDoctor(key: string, name: string, notes: string) {
+  return update(ref(database), {
+    [`${DOCTORES_PATH}/${key}`]: name,
+    [`${NOTAS_PATH}/${key}`]: notes.trim() || null,
+  })
+}
+
+export async function addDoctor(name: string, notes = ""): Promise<DoctorEntry> {
   const trimmed = name.trim()
   if (!trimmed) {
     throw new Error("Informe o nome do médico.")
   }
 
   const newRef = push(doctoresRef())
-  await set(newRef, trimmed)
   if (!newRef.key) {
     throw new Error("Falha ao gerar identificador do médico.")
   }
+  await saveDoctor(newRef.key, trimmed, notes)
   return { key: newRef.key, name: trimmed }
 }
 
-export async function updateDoctorName(
+export async function updateDoctor(
   key: string,
-  name: string
+  name: string,
+  notes: string
 ): Promise<void> {
   const trimmed = name.trim()
   if (!trimmed) {
     throw new Error("Informe o nome do médico.")
   }
-  await set(doctorRef(key), trimmed)
+  await saveDoctor(key, trimmed, notes)
 }
 
 export async function deleteDoctor(key: string): Promise<void> {
-  await remove(doctorRef(key))
+  await update(ref(database), {
+    [`${DOCTORES_PATH}/${key}`]: null,
+    [`${NOTAS_PATH}/${key}`]: null,
+  })
 }
