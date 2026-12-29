@@ -111,6 +111,7 @@ async function recordUpdates(key: string, previousName: string, name: string) {
       if (linked === key || (!linked && doctorKey(record[field] ?? "") === doctorKey(previousName))) {
         updates[`evolucoes/${child.key}/${field}`] = name
         updates[`evolucoes/${child.key}/${field}Id`] = key
+        if (record.shareToken) updates[`compartidos/${record.shareToken}/dados/${field}`] = name
       }
     }
   })

@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom"
+import { Navigate, Route, Routes, useMatch } from "react-router-dom"
 
 import { AppHeader } from "@/components/layout/AppHeader"
 import { ProtectedRoute } from "@/components/ProtectedRoute"
@@ -8,8 +8,13 @@ import { LoginPage } from "@/pages/LoginPage"
 import { AdminListPage } from "@/pages/AdminListPage"
 import { AdminEditPage } from "@/pages/AdminEditPage"
 import { DoctoresAdminPage } from "@/pages/DoctoresAdminPage"
+import { SharedReportPage } from "@/pages/SharedReportPage"
 
 function App() {
+  // public link: no header, no login
+  const shared = useMatch("/r/:token")
+  if (shared) return <SharedReportPage token={shared.params.token!} />
+
   return (
     <TooltipProvider>
       <AppHeader />

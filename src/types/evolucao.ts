@@ -22,6 +22,16 @@ export interface EvolucaoRecord extends EvolucaoFormData {
   createdAt: number
   updatedAt: number
   createdBy: string | null
+  /** Set while a public link exists. */
+  shareToken?: string | null
+}
+
+export const SHARE_DAYS = 90
+
+/** Read-only copy published under compartidos/{token}. */
+export interface SharedReport {
+  expiraEm: number
+  dados: EvolucaoFormData & { logo?: string }
 }
 
 export const EMPTY_EVOLUCAO_FORM: EvolucaoFormData = {

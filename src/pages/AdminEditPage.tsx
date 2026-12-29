@@ -25,6 +25,7 @@ import {
 } from "@/types/evolucao"
 
 import { Tip } from "@/components/Tip"
+import { ShareDialog } from "@/components/ShareDialog"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -353,6 +354,7 @@ export function AdminEditPage() {
       <div className="mb-3 flex items-center gap-2">
         <BackButton />
         <h1 className="flex-1 text-base font-semibold">Editar evolução</h1>
+        {id && <ShareDialog id={id} />}
         <HospitalLogoButton enabled={!!form.comLogo} onChange={(value) => updateField("comLogo", value)} />
       </div>
       <Card size="sm" className="max-sm:bg-transparent max-sm:py-0 max-sm:shadow-none max-sm:ring-0">
