@@ -1,5 +1,6 @@
 import { Trash2Icon } from "lucide-react"
 
+import { Tip } from "@/components/Tip"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -89,16 +90,20 @@ export function EvolucaoPhotosPreviewDialog({
         )}
 
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            onClick={onConfirm}
-            disabled={photos.length === 0 || excess > 0}
-          >
-            Adicionar {photos.length} {photos.length === 1 ? "foto" : "fotos"}
-          </Button>
+          <Tip label="Descartar a seleção">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancelar
+            </Button>
+          </Tip>
+          <Tip label="Enviar as fotos">
+            <Button
+              type="button"
+              onClick={onConfirm}
+              disabled={photos.length === 0 || excess > 0}
+            >
+              Adicionar {photos.length} {photos.length === 1 ? "foto" : "fotos"}
+            </Button>
+          </Tip>
         </DialogFooter>
       </DialogContent>
     </Dialog>

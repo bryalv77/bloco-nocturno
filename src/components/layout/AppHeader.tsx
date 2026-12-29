@@ -10,6 +10,7 @@ import { toast } from "sonner"
 
 import { useAuth } from "@/contexts/AuthContext"
 import { cn } from "@/lib/utils"
+import { Tip } from "@/components/Tip"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
 
@@ -39,28 +40,31 @@ export function AppHeader() {
       <nav className="flex flex-1 items-center gap-0.5 sm:justify-end">
         {user && isAdmin &&
           LINKS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/" || to === "/admin"}
-              className={({ isActive }) =>
-                cn(
-                  buttonVariants({ variant: "ghost", size: "sm" }),
-                  // icon over label on phones, so all of them fit in 320px
-                  "h-12 flex-1 flex-col gap-0.5 px-1 text-xs text-muted-foreground sm:h-9 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-sm",
-                  isActive && "bg-muted text-foreground"
-                )
-              }
-            >
-              <Icon />
-              <span>{label}</span>
-            </NavLink>
+            <Tip key={to} label={label}>
+              <NavLink
+                to={to}
+                end={to === "/" || to === "/admin"}
+                className={({ isActive }) =>
+                  cn(
+                    buttonVariants({ variant: "ghost", size: "sm" }),
+                    // icon over label on phones, so all of them fit in 320px
+                    "h-12 flex-1 flex-col gap-0.5 px-1 text-xs text-muted-foreground sm:h-9 sm:flex-none sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-sm",
+                    isActive && "bg-muted text-foreground"
+                  )
+                }
+              >
+                <Icon />
+                <span>{label}</span>
+              </NavLink>
+            </Tip>
           ))}
         <ThemeToggle />
         {user && (
-          <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Sair" title="Sair">
-            <LogOutIcon />
-          </Button>
+          <Tip label="Sair">
+            <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="Sair">
+              <LogOutIcon />
+            </Button>
+          </Tip>
         )}
       </nav>
     </header>

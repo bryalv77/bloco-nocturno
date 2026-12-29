@@ -7,6 +7,7 @@ import {
   saveHospitalLogo,
   subscribeHospitalLogo,
 } from "@/lib/hospitalLogo"
+import { Tip } from "@/components/Tip"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
@@ -49,44 +50,54 @@ export function HospitalLogoButton({ enabled, onChange }: HospitalLogoButtonProp
   return (
     <>
       <Popover>
-        <PopoverTrigger
-          render={<Button type="button" variant={active ? "secondary" : "outline"} size="sm" />}
-        >
-          {active ? <CheckIcon data-icon="inline-start" /> : <ImageIcon data-icon="inline-start" />}
-          Logo
-        </PopoverTrigger>
+        <Tip label="Logo do hospital no relatório">
+          <PopoverTrigger
+            render={<Button type="button" variant={active ? "secondary" : "outline"} size="sm" />}
+          >
+            {active ? <CheckIcon data-icon="inline-start" /> : <ImageIcon data-icon="inline-start" />}
+            Logo
+          </PopoverTrigger>
+        </Tip>
         <PopoverContent align="end" className="flex w-64 flex-col gap-2">
           {logo ? (
             <>
               <div className="flex h-20 items-center justify-center rounded-md bg-white p-2">
                 <img src={logo} alt="Logo do hospital" className="max-h-full max-w-full object-contain" />
               </div>
-              <Button type="button" onClick={() => onChange(!enabled)}>
-                {enabled ? "Tirar deste relatório" : "Usar neste relatório"}
-              </Button>
+              <Tip label={enabled ? "Não imprimir o logo" : "Imprimir o logo"}>
+                <Button type="button" onClick={() => onChange(!enabled)}>
+                  {enabled ? "Tirar deste relatório" : "Usar neste relatório"}
+                </Button>
+              </Tip>
               <div className="flex gap-2">
-                <Button type="button" variant="outline" className="flex-1" disabled={busy} onClick={() => inputRef.current?.click()}>
-                  {busy ? <Spinner /> : <UploadIcon data-icon="inline-start" />}
-                  Trocar
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  disabled={busy}
-                  aria-label="Apagar logo salvo"
-                  title="Apagar logo salvo"
-                  onClick={() => run(removeHospitalLogo, "Não foi possível apagar o logo.")}
-                >
-                  <Trash2Icon />
-                </Button>
+                <Tip label="Enviar outra imagem">
+                  <Button type="button" variant="outline" className="flex-1" disabled={busy} onClick={() => inputRef.current?.click()}>
+                    {busy ? <Spinner /> : <UploadIcon data-icon="inline-start" />}
+                    Trocar
+                  </Button>
+                </Tip>
+                <Tip label="Apagar logo salvo">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    disabled={busy}
+                    aria-label="Apagar logo salvo"
+                   
+                    onClick={() => run(removeHospitalLogo, "Não foi possível apagar o logo.")}
+                  >
+                    <Trash2Icon />
+                  </Button>
+                </Tip>
               </div>
             </>
           ) : (
-            <Button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
-              {busy ? <Spinner /> : <UploadIcon data-icon="inline-start" />}
-              Enviar logo do hospital
-            </Button>
+            <Tip label="Escolher uma imagem">
+              <Button type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
+                {busy ? <Spinner /> : <UploadIcon data-icon="inline-start" />}
+                Enviar logo do hospital
+              </Button>
+            </Tip>
           )}
         </PopoverContent>
       </Popover>

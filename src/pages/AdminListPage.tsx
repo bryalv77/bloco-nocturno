@@ -5,14 +5,13 @@ import {
   ArrowUpDownIcon,
   FileDownIcon,
   FilterXIcon,
-  PencilIcon,
   PlusIcon,
   SearchIcon,
   SlidersHorizontalIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 
 import {
@@ -28,6 +27,7 @@ import { deleteEvolucao, subscribeEvolucoes } from "@/lib/evolucaoRepository"
 import { formatName } from "@/lib/formatName"
 import { downloadEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
 import { cn } from "@/lib/utils"
+import { Tip } from "@/components/Tip"
 import { FAB_CLASS } from "@/components/fab"
 import type { EvolucaoRecord } from "@/types/evolucao"
 
@@ -82,6 +82,7 @@ function uniqueValues(records: EvolucaoRecord[], key: "medicoResponsavel" | "pla
 }
 
 export function AdminListPage() {
+  const navigate = useNavigate()
   const [records, setRecords] = React.useState<EvolucaoRecord[] | null>(null)
   const [deletingId, setDeletingId] = React.useState<string | null>(null)
   const [generatingId, setGeneratingId] = React.useState<string | null>(null)
@@ -142,19 +143,20 @@ export function AdminListPage() {
 
   function actions(record: EvolucaoRecord) {
     return (
-      <div className="flex justify-end gap-1">
-        <Button variant="ghost" size="icon" nativeButton={false} render={<Link to={`/admin/${record.id}`} />} aria-label="Editar" title="Editar">
-          <PencilIcon />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF" title="Baixar PDF">
-          {generatingId === record.id ? <Spinner /> : <FileDownIcon />}
-        </Button>
+      <div className="flex justify-end gap-2">
+        <Tip label="Baixar PDF">
+          <Button size="icon-lg" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF">
+            {generatingId === record.id ? <Spinner /> : <FileDownIcon />}
+          </Button>
+        </Tip>
         <AlertDialog>
-          <AlertDialogTrigger
-            render={<Button variant="ghost" size="icon" disabled={deletingId === record.id} aria-label="Excluir" title="Excluir" />}
-          >
-            {deletingId === record.id ? <Spinner /> : <Trash2Icon />}
-          </AlertDialogTrigger>
+          <Tip label="Excluir evolução">
+            <AlertDialogTrigger
+              render={<Button size="icon-lg" className="bg-red-600 text-white hover:bg-red-700" disabled={deletingId === record.id} aria-label="Excluir" />}
+            >
+              {deletingId === record.id ? <Spinner /> : <Trash2Icon />}
+            </AlertDialogTrigger>
+          </Tip>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
@@ -164,10 +166,14 @@ export function AdminListPage() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={() => handleDelete(record)}>
-                Excluir
-              </AlertDialogAction>
+              <Tip label="Fechar sem excluir">
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              </Tip>
+              <Tip label="Confirmar exclusão">
+                <AlertDialogAction variant="destructive" onClick={() => handleDelete(record)}>
+                  Excluir
+                </AlertDialogAction>
+              </Tip>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -224,23 +230,27 @@ export function AdminListPage() {
         {records && filtered.length !== records.length && (
           <span className="shrink-0 text-sm text-muted-foreground">{filtered.length} de {records.length}</span>
         )}
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={showSearch ? "Fechar busca" : "Buscar"}
-          aria-expanded={showSearch}
-          onClick={() => {
-            // closing clears it, so no hidden search keeps filtering the list
-            if (showSearch) setFilter("search", "")
-            setShowSearch(!showSearch)
-          }}
-        >
-          {showSearch ? <XIcon /> : <SearchIcon />}
-        </Button>
-        <Button variant={showFilters ? "secondary" : "outline"} size="icon" className="relative" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filtros">
-          <SlidersHorizontalIcon />
-          {activeFilters > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span>}
-        </Button>
+        <Tip label={showSearch ? "Fechar busca" : "Buscar"}>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={showSearch ? "Fechar busca" : "Buscar"}
+            aria-expanded={showSearch}
+            onClick={() => {
+              // closing clears it, so no hidden search keeps filtering the list
+              if (showSearch) setFilter("search", "")
+              setShowSearch(!showSearch)
+            }}
+          >
+            {showSearch ? <XIcon /> : <SearchIcon />}
+          </Button>
+        </Tip>
+        <Tip label="Filtros e ordem">
+          <Button variant={showFilters ? "secondary" : "outline"} size="icon" className="relative" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filtros">
+            <SlidersHorizontalIcon />
+            {activeFilters > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span>}
+          </Button>
+        </Tip>
       </div>
 
       {showFilters && (
@@ -252,9 +262,11 @@ export function AdminListPage() {
                 <NativeSelectOption key={key} value={key}>Ordenar: {SORT_OPTIONS[key]}</NativeSelectOption>
               ))}
             </NativeSelect>
-            <Button variant="outline" size="icon" onClick={() => toggleSort(sort.key)} aria-label={sort.dir === "asc" ? "Crescente" : "Decrescente"}>
-              {sort.dir === "asc" ? <ArrowUpIcon /> : <ArrowDownIcon />}
-            </Button>
+            <Tip label={sort.dir === "asc" ? "Crescente" : "Decrescente"}>
+              <Button variant="outline" size="icon" onClick={() => toggleSort(sort.key)} aria-label={sort.dir === "asc" ? "Crescente" : "Decrescente"}>
+                {sort.dir === "asc" ? <ArrowUpIcon /> : <ArrowDownIcon />}
+              </Button>
+            </Tip>
           </div>
           {textInput("from", "De", "date")}
           {textInput("to", "Até", "date")}
@@ -270,10 +282,12 @@ export function AdminListPage() {
               <NativeSelectOption value="sem">Sem fotos</NativeSelectOption>
             </NativeSelect>
           )}
-          <Button variant="ghost" className="self-end" onClick={() => { setFilters(EMPTY_FILTERS) }}>
-            <FilterXIcon data-icon="inline-start" />
-            Limpar
-          </Button>
+          <Tip label="Limpar filtros">
+            <Button variant="ghost" className="self-end" onClick={() => { setFilters(EMPTY_FILTERS) }}>
+              <FilterXIcon data-icon="inline-start" />
+              Limpar
+            </Button>
+          </Tip>
         </div>
       )}
 
@@ -292,10 +306,12 @@ export function AdminListPage() {
                 <TableRow>
                   {COLUMNS.map((key) => (
                     <TableHead key={key} aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-                      <button type="button" onClick={() => toggleSort(key)} className={cn("flex cursor-pointer items-center gap-1 rounded text-sm font-medium text-muted-foreground hover:text-foreground", sort.key === key && "text-foreground")}>
-                        {SORT_OPTIONS[key]}
-                        {sort.key !== key ? <ArrowUpDownIcon className="size-3 opacity-40" /> : sort.dir === "asc" ? <ArrowUpIcon className="size-3" /> : <ArrowDownIcon className="size-3" />}
-                      </button>
+                      <Tip label={`Ordenar por ${SORT_OPTIONS[key]}`}>
+                        <button type="button" onClick={() => toggleSort(key)} className={cn("flex cursor-pointer items-center gap-1 rounded text-sm font-medium text-muted-foreground hover:text-foreground", sort.key === key && "text-foreground")}>
+                          {SORT_OPTIONS[key]}
+                          {sort.key !== key ? <ArrowUpDownIcon className="size-3 opacity-40" /> : sort.dir === "asc" ? <ArrowUpIcon className="size-3" /> : <ArrowDownIcon className="size-3" />}
+                        </button>
+                      </Tip>
                     </TableHead>
                   ))}
                   <TableHead className="text-right text-sm text-muted-foreground">Ações</TableHead>
@@ -303,16 +319,21 @@ export function AdminListPage() {
               </TableHeader>
               <TableBody>
                 {filtered.map((record) => (
-                  <TableRow key={record.id}>
+                  <TableRow key={record.id} className="cursor-pointer" onClick={() => navigate(`/admin/${record.id}`)}>
                     <TableCell className="tabular-nums">{formatDisplayDate(record.data)}</TableCell>
-                    <TableCell className="font-medium lg:whitespace-normal">{formatName(record.paciente)}</TableCell>
+                    <TableCell className="font-medium lg:whitespace-normal">
+                      {/* a real link, so keyboard and screen readers can open the record */}
+                      <Link to={`/admin/${record.id}`} onClick={(e) => e.stopPropagation()}>
+                        {formatName(record.paciente)}
+                      </Link>
+                    </TableCell>
                     <TableCell className="lg:whitespace-normal">{record.medicoResponsavel}</TableCell>
                     <TableCell className="lg:whitespace-normal">{record.plantonista}</TableCell>
                     <TableCell className="max-w-64 truncate">{record.cirurgia || "—"}</TableCell>
                     <TableCell className="tabular-nums">{record.fotos?.length ?? 0}</TableCell>
                     <TableCell className="tabular-nums">{formatTimestamp(record.createdAt)}</TableCell>
                     <TableCell className="tabular-nums">{formatTimestamp(record.updatedAt)}</TableCell>
-                    <TableCell>{actions(record)}</TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>{actions(record)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -321,9 +342,11 @@ export function AdminListPage() {
 
       )}
 
-      <Button size="icon" className={FAB_CLASS} nativeButton={false} render={<Link to="/" />} aria-label="Nova evolução" title="Nova evolução">
-        <PlusIcon />
-      </Button>
+      <Tip label="Nova evolução">
+        <Button size="icon" className={FAB_CLASS} nativeButton={false} render={<Link to="/" />} aria-label="Nova evolução">
+          <PlusIcon />
+        </Button>
+      </Tip>
     </div>
   )
 }

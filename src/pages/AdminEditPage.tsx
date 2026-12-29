@@ -23,6 +23,7 @@ import {
   type EvolucaoFormData,
 } from "@/types/evolucao"
 
+import { Tip } from "@/components/Tip"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -370,35 +371,47 @@ export function AdminEditPage() {
 
       <FormActions>
         <AlertDialog>
-          <AlertDialogTrigger
-            render={<Button variant="destructive" size="lg" className="sm:mr-auto" aria-label="Excluir" title="Excluir" />}
-          >
-            <Trash2Icon />
-            <span className="hidden sm:inline">Excluir</span>
-          </AlertDialogTrigger>
+          <Tip label="Excluir evolução">
+            <AlertDialogTrigger
+              render={<Button variant="destructive" size="lg" className="sm:mr-auto" aria-label="Excluir" />}
+            >
+              <Trash2Icon />
+              <span className="hidden sm:inline">Excluir</span>
+            </AlertDialogTrigger>
+          </Tip>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Excluir evolução?</AlertDialogTitle>
               <AlertDialogDescription>Esta ação não pode ser desfeita.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={handleDelete}>Excluir</AlertDialogAction>
+              <Tip label="Fechar sem excluir">
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              </Tip>
+              <Tip label="Confirmar exclusão">
+                <AlertDialogAction variant="destructive" onClick={handleDelete}>Excluir</AlertDialogAction>
+              </Tip>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-        <Button variant="outline" size="lg" onClick={handlePrint} disabled={isPrinting} aria-label="Imprimir" title="Imprimir">
-          {isPrinting ? <Spinner /> : <PrinterIcon />}
-          <span className="hidden sm:inline">Imprimir</span>
-        </Button>
-        <Button variant="outline" size="lg" onClick={handleDownload} disabled={isDownloading} aria-label="Baixar PDF" title="Baixar PDF">
-          {isDownloading ? <Spinner /> : <FileDownIcon />}
-          <span className="hidden sm:inline">Baixar PDF</span>
-        </Button>
-        <Button size="lg" className="flex-1 sm:flex-none" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? <Spinner /> : <SaveIcon data-icon="inline-start" />}
-          {isSaving ? "Salvando..." : "Salvar"}
-        </Button>
+        <Tip label="Imprimir">
+          <Button variant="outline" size="lg" onClick={handlePrint} disabled={isPrinting} aria-label="Imprimir">
+            {isPrinting ? <Spinner /> : <PrinterIcon />}
+            <span className="hidden sm:inline">Imprimir</span>
+          </Button>
+        </Tip>
+        <Tip label="Baixar PDF">
+          <Button variant="outline" size="lg" onClick={handleDownload} disabled={isDownloading} aria-label="Baixar PDF">
+            {isDownloading ? <Spinner /> : <FileDownIcon />}
+            <span className="hidden sm:inline">Baixar PDF</span>
+          </Button>
+        </Tip>
+        <Tip label="Salvar">
+          <Button size="lg" className="flex-1 sm:flex-none" onClick={handleSave} disabled={isSaving}>
+            {isSaving ? <Spinner /> : <SaveIcon data-icon="inline-start" />}
+            {isSaving ? "Salvando..." : "Salvar"}
+          </Button>
+        </Tip>
       </FormActions>
     </div>
   )

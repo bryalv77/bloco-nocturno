@@ -7,6 +7,7 @@ import {
   type PhotoEntry,
 } from "@/lib/evolucaoPhotos"
 import { cn } from "@/lib/utils"
+import { Tip } from "@/components/Tip"
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -102,22 +103,24 @@ export function EvolucaoPhotosField({
           ))}
 
           {remaining > 0 && (
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              disabled={disabled}
-              className={cn(
-                "flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-muted-foreground transition-colors",
-                "hover:border-primary hover:bg-primary/5 hover:text-primary",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                "disabled:cursor-not-allowed disabled:opacity-50"
-              )}
-            >
-              <UploadIcon className="size-5" />
-              <span className="text-xs font-medium">
-                Adicionar
-              </span>
-            </button>
+            <Tip label="Adicionar fotos">
+              <button
+                type="button"
+                onClick={() => inputRef.current?.click()}
+                disabled={disabled}
+                className={cn(
+                  "flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-muted-foreground transition-colors",
+                  "hover:border-primary hover:bg-primary/5 hover:text-primary",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "disabled:cursor-not-allowed disabled:opacity-50"
+                )}
+              >
+                <UploadIcon className="size-5" />
+                <span className="text-xs font-medium">
+                  Adicionar
+                </span>
+              </button>
+            </Tip>
           )}
         </div>
 
@@ -176,17 +179,19 @@ function PhotoThumbnail({ entry, disabled, onRemove, onRetry }: PhotoThumbnailPr
       )}
 
       {entry.kind === "error" && (
-        <button
-          type="button"
-          onClick={onRetry}
-          disabled={disabled}
-          className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-red-950/60 px-1.5 text-center text-white disabled:cursor-not-allowed"
-        >
-          <RotateCwIcon className="size-4" />
-          <span className="text-[10px] font-medium leading-tight">
-            {entry.message}
-          </span>
-        </button>
+        <Tip label="Tentar enviar de novo">
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={disabled}
+            className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-red-950/60 px-1.5 text-center text-white disabled:cursor-not-allowed"
+          >
+            <RotateCwIcon className="size-4" />
+            <span className="text-[10px] font-medium leading-tight">
+              {entry.message}
+            </span>
+          </button>
+        </Tip>
       )}
 
       <Tooltip>

@@ -2,6 +2,7 @@ import { LogOutIcon, ShieldAlertIcon } from "lucide-react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 
 import { useAuth } from "@/contexts/AuthContext"
+import { Tip } from "@/components/Tip"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 
@@ -28,10 +29,12 @@ export function ProtectedRoute() {
         <p className="text-sm text-muted-foreground">
           {user.email} não tem permissão de administrador.
         </p>
-        <Button variant="outline" onClick={logout}>
-          <LogOutIcon data-icon="inline-start" />
-          Sair
-        </Button>
+        <Tip label="Encerrar sessão">
+          <Button variant="outline" onClick={logout}>
+            <LogOutIcon data-icon="inline-start" />
+            Sair
+          </Button>
+        </Tip>
       </div>
     )
   }

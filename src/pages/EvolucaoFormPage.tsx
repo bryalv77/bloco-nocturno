@@ -21,6 +21,7 @@ import {
   type EvolucaoFormData,
 } from "@/types/evolucao"
 
+import { Tip } from "@/components/Tip"
 import { EvolucaoFormFields } from "@/components/evolucao/EvolucaoFormFields"
 import { HospitalLogoButton } from "@/components/evolucao/HospitalLogoButton"
 import { FormActions } from "@/components/evolucao/FormActions"
@@ -247,18 +248,24 @@ export function EvolucaoFormPage() {
       </Card>
 
       <FormActions>
-        <Button variant="outline" size="lg" onClick={handlePrint} disabled={isPrinting} aria-label="Imprimir" title="Imprimir">
-          {isPrinting ? <Spinner /> : <PrinterIcon />}
-          <span className="hidden sm:inline">Imprimir</span>
-        </Button>
-        <Button variant="outline" size="lg" onClick={handleDownload} disabled={isDownloading} aria-label="Baixar PDF" title="Baixar PDF">
-          {isDownloading ? <Spinner /> : <FileDownIcon />}
-          <span className="hidden sm:inline">Baixar PDF</span>
-        </Button>
-        <Button size="lg" className="flex-1 sm:flex-none" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? <Spinner /> : <SaveIcon data-icon="inline-start" />}
-          {isSaving ? "Salvando..." : "Salvar"}
-        </Button>
+        <Tip label="Imprimir">
+          <Button variant="outline" size="lg" onClick={handlePrint} disabled={isPrinting} aria-label="Imprimir">
+            {isPrinting ? <Spinner /> : <PrinterIcon />}
+            <span className="hidden sm:inline">Imprimir</span>
+          </Button>
+        </Tip>
+        <Tip label="Baixar PDF">
+          <Button variant="outline" size="lg" onClick={handleDownload} disabled={isDownloading} aria-label="Baixar PDF">
+            {isDownloading ? <Spinner /> : <FileDownIcon />}
+            <span className="hidden sm:inline">Baixar PDF</span>
+          </Button>
+        </Tip>
+        <Tip label="Salvar">
+          <Button size="lg" className="flex-1 sm:flex-none" onClick={handleSave} disabled={isSaving}>
+            {isSaving ? <Spinner /> : <SaveIcon data-icon="inline-start" />}
+            {isSaving ? "Salvando..." : "Salvar"}
+          </Button>
+        </Tip>
       </FormActions>
     </div>
   )

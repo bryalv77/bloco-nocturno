@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Pencil, PlusIcon, SearchIcon, Trash2 } from "lucide-react"
+import { PlusIcon, SearchIcon, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { useDoctorNotes, useDoctores } from "@/hooks/useDoctores"
@@ -11,6 +11,7 @@ import {
   type DoctorEntry,
 } from "@/lib/doctoresRepository"
 
+import { Tip } from "@/components/Tip"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -95,11 +96,13 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
         if (!next) reset()
       }}
     >
-      <DialogTrigger
-        render={<Button size="icon" className={FAB_CLASS} aria-label="Adicionar médico" title="Adicionar médico" />}
-      >
-        <PlusIcon />
-      </DialogTrigger>
+      <Tip label="Adicionar médico">
+        <DialogTrigger
+          render={<Button size="icon" className={FAB_CLASS} aria-label="Adicionar médico" />}
+        >
+          <PlusIcon />
+        </DialogTrigger>
+      </Tip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Adicionar médico</DialogTitle>
@@ -161,10 +164,12 @@ function EditDoctorDialog({
   doctor,
   savedNotes,
   onUpdated,
+  children,
 }: {
   doctor: DoctorEntry
   savedNotes: string | null
   onUpdated?: () => void
+  children: React.ReactNode
 }) {
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState(doctor.name)
@@ -211,18 +216,14 @@ function EditDoctorDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DialogTrigger
-              render={<Button variant="ghost" size="icon-sm" aria-label="Editar" />}
-            />
-          }
+      {/* the whole row, except the delete button, opens the editor */}
+      <Tip label="Editar médico">
+        <DialogTrigger
+          render={<button type="button" className="min-w-0 flex-1 cursor-pointer rounded py-1 text-left focus-visible:outline-2 focus-visible:outline-ring" />}
         >
-          <Pencil />
-        </TooltipTrigger>
-        <TooltipContent>Editar médico</TooltipContent>
-      </Tooltip>
+          {children}
+        </DialogTrigger>
+      </Tip>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Editar médico</DialogTitle>
@@ -309,8 +310,8 @@ function DeleteDoctorDialog({
             <AlertDialogTrigger
               render={
                 <Button
-                  variant="ghost"
-                  size="icon-sm"
+                  size="icon-lg"
+                  className="bg-red-600 text-white hover:bg-red-700"
                   disabled={isDeleting}
                   aria-label="Excluir"
                 />
@@ -401,15 +402,14 @@ export function DoctoresAdminPage() {
           <ul className="divide-y rounded-lg border bg-card">
             {filtered.map((doctor) => (
               <li key={doctor.key} className="flex items-center gap-1 py-2 pr-1 pl-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-base font-medium break-words">{doctor.name}</p>
+                <EditDoctorDialog doctor={doctor} savedNotes={notes[doctor.key] ?? ""}>
+                  <span className="block text-base font-medium break-words">{doctor.name}</span>
                   {notes[doctor.key] && (
-                    <p className="line-clamp-3 text-base break-words whitespace-pre-wrap">
+                    <span className="block line-clamp-3 text-base break-words whitespace-pre-wrap">
                       {notes[doctor.key]}
-                    </p>
+                    </span>
                   )}
-                </div>
-                <EditDoctorDialog doctor={doctor} savedNotes={notes[doctor.key] ?? ""} />
+                </EditDoctorDialog>
                 <DeleteDoctorDialog doctor={doctor} />
               </li>
             ))}
