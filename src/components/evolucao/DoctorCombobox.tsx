@@ -62,7 +62,6 @@ export function DoctorCombobox({
     const doctor = doctors.find((d) => normalizeName(d.name) === normalizeName(name))
     return doctor && notes?.[doctor.key]
   }
-  const selectedNote = noteFor(value)
 
   const [isAdding, setIsAdding] = React.useState(false)
 
@@ -96,7 +95,6 @@ export function DoctorCombobox({
   }
 
   return (
-    <>
     <Combobox
       items={items}
       value={value}
@@ -144,12 +142,5 @@ export function DoctorCombobox({
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
-    {/* the input can't style part of its text, so the chosen note goes below */}
-    {selectedNote && (
-      <p className="text-sm break-words text-muted-foreground">
-        {value} - <strong className="font-bold text-foreground">{selectedNote}</strong>
-      </p>
-    )}
-    </>
   )
 }
