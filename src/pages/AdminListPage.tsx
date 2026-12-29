@@ -7,9 +7,11 @@ import {
   FilterXIcon,
   ImageIcon,
   PencilIcon,
+  PlusIcon,
   SearchIcon,
   SlidersHorizontalIcon,
   Trash2Icon,
+  XIcon,
 } from "lucide-react"
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
@@ -27,6 +29,7 @@ import { deleteEvolucao, subscribeEvolucoes } from "@/lib/evolucaoRepository"
 import { formatName } from "@/lib/formatName"
 import { downloadEvolucaoPdf } from "@/lib/generateEvolucaoPdf"
 import { cn } from "@/lib/utils"
+import { FAB_CLASS } from "@/components/fab"
 import type { EvolucaoRecord } from "@/types/evolucao"
 
 import {
@@ -86,6 +89,7 @@ export function AdminListPage() {
   const [filters, setFilters] = React.useState<Filters>(EMPTY_FILTERS)
   const [sort, setSort] = React.useState<Sort>({ key: "data", dir: "desc" })
   const [showFilters, setShowFilters] = React.useState(false)
+  const [showSearch, setShowSearch] = React.useState(false)
 
   React.useEffect(() => {
     return subscribeEvolucoes(setRecords)
@@ -201,33 +205,58 @@ export function AdminListPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-3 px-3 py-3 sm:px-5 sm:py-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h1 className="text-base font-semibold">Evoluções registradas</h1>
-        {records && <span className="text-sm text-muted-foreground">{filtered.length} de {records.length}</span>}
-      </div>
-
-      <div className="flex gap-2">
-        <div className="relative min-w-0 flex-1">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+    <div className="flex w-full flex-col gap-3 px-3 pt-3 pb-24 sm:px-5 sm:pt-5">
+      <div className="flex items-center gap-2">
+        {showSearch ? (
           <Input
-            type="search"
-            className="pl-8"
+            // not type="search": its own clear cross would sit next to the close button
+            inputMode="search"
+            enterKeyHint="search"
+            className="min-w-0 flex-1"
             placeholder="Buscar em tudo..."
             aria-label="Buscar"
+            autoFocus
             value={filters.search}
             onChange={(e) => setFilter("search", e.target.value)}
           />
-        </div>
-        <Button variant={showFilters ? "secondary" : "outline"} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filtros">
-          <SlidersHorizontalIcon data-icon="inline-start" />
-          <span className="hidden sm:inline">Filtros</span>
-          {activeFilters > 0 && <span className="rounded bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span>}
+        ) : (
+          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Evoluções registradas</h1>
+        )}
+        {records && filtered.length !== records.length && (
+          <span className="shrink-0 text-sm text-muted-foreground">{filtered.length} de {records.length}</span>
+        )}
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={showSearch ? "Fechar busca" : "Buscar"}
+          aria-expanded={showSearch}
+          onClick={() => {
+            // closing clears it, so no hidden search keeps filtering the list
+            if (showSearch) setFilter("search", "")
+            setShowSearch(!showSearch)
+          }}
+        >
+          {showSearch ? <XIcon /> : <SearchIcon />}
+        </Button>
+        <Button variant={showFilters ? "secondary" : "outline"} size="icon" className="relative" onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters} aria-label="Filtros">
+          <SlidersHorizontalIcon />
+          {activeFilters > 0 && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{activeFilters}</span>}
         </Button>
       </div>
 
       {showFilters && (
         <div className="grid grid-cols-2 gap-2 rounded-lg border bg-card p-3 md:grid-cols-4">
+          {/* phones have no column headers to tap */}
+          <div className="col-span-full flex gap-2 lg:hidden">
+            <NativeSelect className="flex-1" aria-label="Ordenar por" value={sort.key} onChange={(e) => { setSort({ ...sort, key: e.target.value as SortKey }) }}>
+              {COLUMNS.map((key) => (
+                <NativeSelectOption key={key} value={key}>Ordenar: {SORT_OPTIONS[key]}</NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Button variant="outline" size="icon" onClick={() => toggleSort(sort.key)} aria-label={sort.dir === "asc" ? "Crescente" : "Decrescente"}>
+              {sort.dir === "asc" ? <ArrowUpIcon /> : <ArrowDownIcon />}
+            </Button>
+          </div>
           {textInput("from", "De", "date")}
           {textInput("to", "Até", "date")}
           {textInput("paciente", "Paciente")}
@@ -248,18 +277,6 @@ export function AdminListPage() {
           </Button>
         </div>
       )}
-
-      {/* phones have no column headers to tap */}
-      <div className="flex gap-2 lg:hidden">
-        <NativeSelect className="flex-1" aria-label="Ordenar por" value={sort.key} onChange={(e) => { setSort({ ...sort, key: e.target.value as SortKey }) }}>
-          {COLUMNS.map((key) => (
-            <NativeSelectOption key={key} value={key}>Ordenar: {SORT_OPTIONS[key]}</NativeSelectOption>
-          ))}
-        </NativeSelect>
-        <Button variant="outline" size="icon" onClick={() => toggleSort(sort.key)} aria-label={sort.dir === "asc" ? "Crescente" : "Decrescente"}>
-          {sort.dir === "asc" ? <ArrowUpIcon /> : <ArrowDownIcon />}
-        </Button>
-      </div>
 
       {records === null ? (
         <div className="flex flex-col gap-2" aria-busy="true">
@@ -329,6 +346,10 @@ export function AdminListPage() {
 
         </>
       )}
+
+      <Button size="icon" className={FAB_CLASS} nativeButton={false} render={<Link to="/" />} aria-label="Nova evolução" title="Nova evolução">
+        <PlusIcon />
+      </Button>
     </div>
   )
 }

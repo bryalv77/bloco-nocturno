@@ -32,6 +32,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { FAB_CLASS } from "@/components/fab"
 import { BackButton } from "@/components/BackButton"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -94,13 +95,11 @@ function AddDoctorDialog({ onAdded }: { onAdded?: () => void }) {
         if (!next) reset()
       }}
     >
-      <Tooltip>
-        <TooltipTrigger render={<DialogTrigger render={<Button />} />}>
-          <PlusIcon data-icon="inline-start" />
-          Adicionar
-        </TooltipTrigger>
-        <TooltipContent>Cadastrar um novo médico</TooltipContent>
-      </Tooltip>
+      <DialogTrigger
+        render={<Button size="icon" className={FAB_CLASS} aria-label="Adicionar médico" title="Adicionar médico" />}
+      >
+        <PlusIcon />
+      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Adicionar médico</DialogTitle>
@@ -369,7 +368,7 @@ export function DoctoresAdminPage() {
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 py-3 sm:px-5 sm:py-5">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-3 pt-3 pb-24 sm:px-5 sm:pt-5">
       <div className="flex items-center gap-2">
         <BackButton />
         <h1 className="flex-1 text-base font-semibold">Médicos</h1>
