@@ -73,7 +73,7 @@ function DeleteDoctorButton({ doctor }: { doctor: DoctorEntry }) {
     setIsDeleting(true)
     try {
       await deleteDoctor(doctor)
-      toast.error("Médico excluído.", { icon: <Trash2Icon className="size-4" /> })
+      toast.success("Médico excluído.")
     } catch {
       toast.error("Não foi possível excluir o médico.")
     } finally {
@@ -84,7 +84,7 @@ function DeleteDoctorButton({ doctor }: { doctor: DoctorEntry }) {
   return (
     <AlertDialog>
       <Tip label="Excluir médico">
-        <AlertDialogTrigger render={<Button size="icon-sm" disabled={isDeleting} aria-label="Excluir" />}>
+        <AlertDialogTrigger render={<Button variant="ghost" size="icon-sm" disabled={isDeleting} aria-label="Excluir" />}>
           {isDeleting ? <Spinner /> : <Trash2Icon />}
         </AlertDialogTrigger>
       </Tip>
@@ -104,16 +104,54 @@ function DeleteDoctorButton({ doctor }: { doctor: DoctorEntry }) {
   )
 }
 
+function readDoctorParams(): {
+  search: string
+  filters: typeof EMPTY_FILTERS
+  sort: { key: SortKey; dir: 1 | -1 }
+} {
+  const params = new URLSearchParams(window.location.search)
+  const key = params.get("orden")
+  const sortableKeys: SortKey[] = ["name", "genero", "hospital", "createdAt", "updatedAt"]
+  return {
+    search: params.get("q") ?? "",
+    filters: {
+      genero: params.get("genero") ?? "",
+      hospital: params.get("hospital") ?? "",
+      from: params.get("from") ?? "",
+      to: params.get("to") ?? "",
+    },
+    sort: {
+      key: key && sortableKeys.includes(key as SortKey) ? (key as SortKey) : "createdAt",
+      dir: params.get("dir") === "asc" ? 1 : -1,
+    },
+  }
+}
+
 export function DoctoresAdminPage() {
   const doctors = useDoctores()
   const notes = useDoctorNotes()
-  const [search, setSearch] = React.useState("")
-  const [filters, setFilters] = React.useState(EMPTY_FILTERS)
-  const [sort, setSort] = React.useState<{ key: SortKey; dir: 1 | -1 }>({ key: "createdAt", dir: -1 })
+  const initialParams = React.useMemo(readDoctorParams, [])
+  const [search, setSearch] = React.useState(initialParams.search)
+  const [filters, setFilters] = React.useState(initialParams.filters)
+  const [sort, setSort] = React.useState<{ key: SortKey; dir: 1 | -1 }>(initialParams.sort)
   const [showFilters, setShowFilters] = React.useState(false)
   const [showSearch, setShowSearch] = React.useState(false)
   // undefined: closed. null: new doctor.
   const [editing, setEditing] = React.useState<DoctorEntry | null>()
+
+  React.useEffect(() => {
+    const params = new URLSearchParams()
+    if (search) params.set("q", search)
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) params.set(key, value)
+    })
+    if (sort.key !== "createdAt" || sort.dir !== -1) {
+      params.set("orden", sort.key)
+      params.set("dir", sort.dir === 1 ? "asc" : "desc")
+    }
+    const query = params.toString()
+    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname)
+  }, [search, filters, sort])
 
   const filtered = doctors
     .filter(
@@ -269,7 +307,7 @@ export function DoctoresAdminPage() {
                   <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="flex justify-end gap-1.5">
                       <Tip label="Editar médico">
-                        <Button size="icon-sm" aria-label="Editar" onClick={() => setEditing(doctor)}>
+                        <Button variant="ghost" size="icon-sm" aria-label="Editar" onClick={() => setEditing(doctor)}>
                           <PencilIcon />
                         </Button>
                       </Tip>

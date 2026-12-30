@@ -56,7 +56,7 @@ export function ShareDialog({ id, row }: { id: string; row?: boolean }) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <Tip label="Compartilhar link">
-        <DialogTrigger render={<Button variant={row ? "default" : "outline"} size={row ? "icon-sm" : "icon"} aria-label="Compartilhar link" />}>
+        <DialogTrigger render={<Button variant={row ? "ghost" : "outline"} size={row ? "icon-sm" : "icon"} aria-label="Compartilhar link" />}>
           <Share2Icon />
         </DialogTrigger>
       </Tip>
@@ -84,7 +84,7 @@ export function ShareDialog({ id, row }: { id: string; row?: boolean }) {
               Copiar link
             </Button>
             {"share" in navigator && (
-              <Button onClick={() => navigator.share({ url }).catch(() => undefined)}>
+              <Button variant="outline" onClick={() => navigator.share({ url }).catch(() => undefined)}>
                 <Share2Icon data-icon="inline-start" />
                 Enviar
               </Button>

@@ -6,8 +6,15 @@ import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { Toaster } from '@/components/ui/sonner'
+import { initSentry, Sentry } from '@/lib/sentry'
 
-createRoot(document.getElementById('root')!).render(
+initSentry()
+
+createRoot(document.getElementById('root')!, {
+  onUncaughtError: Sentry.reactErrorHandler(),
+  onCaughtError: Sentry.reactErrorHandler(),
+  onRecoverableError: Sentry.reactErrorHandler(),
+}).render(
   <StrictMode>
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <BrowserRouter>

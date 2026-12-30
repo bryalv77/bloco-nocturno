@@ -83,19 +83,47 @@ function uniqueValues(records: EvolucaoRecord[], key: "medicoResponsavel" | "pla
   )
 }
 
+function readListParams(): { filters: Filters; sort: Sort } {
+  const params = new URLSearchParams(window.location.search)
+  const key = params.get("orden")
+  return {
+    filters: Object.fromEntries(
+      Object.keys(EMPTY_FILTERS).map((name) => [name, params.get(name) ?? ""])
+    ) as Filters,
+    sort: {
+      key: key && key in SORT_OPTIONS ? (key as SortKey) : "data",
+      dir: params.get("dir") === "asc" ? "asc" : "desc",
+    },
+  }
+}
+
 export function AdminListPage() {
   const navigate = useNavigate()
   const [records, setRecords] = React.useState<EvolucaoRecord[] | null>(null)
   const [deletingId, setDeletingId] = React.useState<string | null>(null)
   const [generatingId, setGeneratingId] = React.useState<string | null>(null)
-  const [filters, setFilters] = React.useState<Filters>(EMPTY_FILTERS)
-  const [sort, setSort] = React.useState<Sort>({ key: "data", dir: "desc" })
+  const initialParams = React.useMemo(readListParams, [])
+  const [filters, setFilters] = React.useState<Filters>(initialParams.filters)
+  const [sort, setSort] = React.useState<Sort>(initialParams.sort)
   const [showFilters, setShowFilters] = React.useState(false)
   const [showSearch, setShowSearch] = React.useState(false)
 
   React.useEffect(() => {
     return subscribeEvolucoes(setRecords)
   }, [])
+
+  React.useEffect(() => {
+    const params = new URLSearchParams()
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) params.set(key, value)
+    })
+    if (sort.key !== "data" || sort.dir !== "desc") {
+      params.set("orden", sort.key)
+      params.set("dir", sort.dir)
+    }
+    const query = params.toString()
+    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname)
+  }, [filters, sort])
 
   const filtered = React.useMemo(
     () => filterAndSort(records ?? [], filters, sort),
@@ -122,7 +150,7 @@ export function AdminListPage() {
       await Promise.all(
         (record.fotos ?? []).map((url) => deleteEvolucaoPhotoByUrl(url).catch(() => undefined))
       )
-      toast.error("Registro excluído.", { id: toastId, icon: <Trash2Icon className="size-4" /> })
+      toast.success("Registro excluído.", { id: toastId })
     } catch {
       toast.error("Não foi possível excluir o registro.", { id: toastId })
     } finally {
@@ -147,12 +175,12 @@ export function AdminListPage() {
     return (
       <div className="flex justify-end gap-1.5">
         <Tip label="Editar evolução">
-          <Button size="icon-sm" nativeButton={false} render={<Link to={`/admin/${record.id}`} />} aria-label="Editar">
+          <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link to={`/admin/${record.id}`} />} aria-label="Editar">
             <PencilIcon />
           </Button>
         </Tip>
         <Tip label="Baixar PDF">
-          <Button size="icon-sm" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF">
+          <Button variant="ghost" size="icon-sm" onClick={() => handleDownload(record)} disabled={generatingId === record.id} aria-label="Baixar PDF">
             {generatingId === record.id ? <Spinner /> : <FileDownIcon />}
           </Button>
         </Tip>
@@ -160,7 +188,7 @@ export function AdminListPage() {
         <AlertDialog>
           <Tip label="Excluir evolução">
             <AlertDialogTrigger
-              render={<Button size="icon-sm" disabled={deletingId === record.id} aria-label="Excluir" />}
+              render={<Button variant="ghost" size="icon-sm" disabled={deletingId === record.id} aria-label="Excluir" />}
             >
               {deletingId === record.id ? <Spinner /> : <Trash2Icon />}
             </AlertDialogTrigger>

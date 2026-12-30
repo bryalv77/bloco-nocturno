@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 function authErrorMessage(error: unknown): string {
   if (error instanceof FirebaseError) {
@@ -88,15 +87,10 @@ export function LoginPage() {
                   <FieldError>{error}</FieldError>
                 </FieldContent>
               </Field>
-              <Tooltip>
-                <TooltipTrigger
-                  render={<Button type="submit" disabled={isSubmitting} />}
-                >
-                  {isSubmitting ? <Spinner /> : <LogInIcon data-icon="inline-start" />}
-                  {isSubmitting ? "Entrando..." : "Entrar"}
-                </TooltipTrigger>
-                <TooltipContent>Acessar com e-mail e senha</TooltipContent>
-              </Tooltip>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? <Spinner /> : <LogInIcon data-icon="inline-start" />}
+                {isSubmitting ? "Entrando..." : "Entrar"}
+              </Button>
             </FieldGroup>
           </form>
         </CardContent>

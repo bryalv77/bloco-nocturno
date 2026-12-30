@@ -207,7 +207,7 @@ class PdfCursor {
     this.setFont("normal", 7.5)
     this.text(MUTED)
     this.doc.text(
-      "Documento interno · Evolução de plantão",
+      "Documento interno: Evolução de plantão",
       MARGIN_X,
       FOOTER_TOP + 4.5
     )

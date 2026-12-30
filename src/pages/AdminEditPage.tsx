@@ -318,7 +318,7 @@ export function AdminEditPage() {
           deleteEvolucaoPhotoByUrl(url).catch(() => undefined)
         )
       )
-      toast.error("Registro excluído.", { icon: <Trash2Icon className="size-4" /> })
+      toast.success("Registro excluído.")
       navigate("/admin", { replace: true })
     } catch {
       toast.error("Não foi possível excluir o registro.")
@@ -376,7 +376,7 @@ export function AdminEditPage() {
         <AlertDialog>
           <Tip label="Excluir evolução">
             <AlertDialogTrigger
-              render={<Button variant="destructive" size="lg" className="sm:mr-auto" aria-label="Excluir" />}
+              render={<Button variant="outline" size="lg" className="sm:mr-auto text-destructive" aria-label="Excluir" />}
             >
               <Trash2Icon />
               <span className="hidden sm:inline">Excluir</span>
